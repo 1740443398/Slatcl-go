@@ -38,8 +38,27 @@ const THANKS: { name: string; head: string; link?: string; note?: string }[] = [
   { name: "SCL 内群的各位", head: "Logo.png" },
 ];
 
-/** 原版「关于」卡顶部的四位作者头像。 */
-const AUTHORS = ["LTCat.png", "HerobrineXia.png", "XiaoDi.png", "Logo.png"];
+/**
+ * 原版「关于」卡片的四行，与 net 版 PageOtherAbout.xaml:32-35 一一对应。
+ * 每行只有一个头像：龙腾猫跃用 LTCat.png 像素头（不要额外的字母标）。
+ */
+const ABOUT_ROWS: { head: string; title: string; info: string; action?: string; url?: string }[] = [
+  {
+    head: "LTCat.png",
+    title: "龙腾猫跃",
+    info: "Plain Craft Launcher 的开发者！",
+    action: "赞助 PCL !",
+    url: "https://meloong.com/afd/a/LTCat",
+  },
+  { head: "HerobrineXia.png", title: "HerobrineXia", info: "Plain Craft Launcher 的协力开发者！" },
+  { head: "XiaoDi.png", title: "蕭遞", info: "SLATCL 的维护者，本分支的二次开发者。" },
+  {
+    head: "Logo.png",
+    title: "SLATCL",
+    info: "当前版本：内测版 1.0.0（100，分支 50）",
+    action: "检查更新",
+  },
+];
 
 /** 本版本的二次修改说明，与 net 版保持同样的结构。 */
 const MODIFICATIONS: { name: string; url?: string; license?: string }[] = [
@@ -82,30 +101,27 @@ export default function AboutPage() {
       </div>
 
       <Card title="关于" extra={<span className="hint small">SLATCL · Go 重写版</span>}>
-        <div className="author-heads">
-          {AUTHORS.map((h) => (
-            <img key={h} className="author-head" src={`/icons/Heads/${h}`} alt="PCL 作者" />
+        <div className="about-list">
+          {ABOUT_ROWS.map((row) => (
+            <div className="about-row" key={row.title}>
+              <img className="about-head" src={`/icons/Heads/${row.head}`} alt="" draggable={false} />
+              <div className="about-row-text">
+                <div className="about-row-title">{row.title}</div>
+                <div className="about-row-info">{row.info}</div>
+              </div>
+              {row.action && (
+                <div className="about-row-action">
+                  {row.url ? (
+                    <a className="btn small" href={row.url} target="_blank" rel="noreferrer">{row.action}</a>
+                  ) : (
+                    <Btn icon={<Ico name="download" />} onClick={() => Pcl3Service.Check("0", "").then(() => toast("已是最新版本", "ok"))}>
+                      {row.action}
+                    </Btn>
+                  )}
+                </div>
+              )}
+            </div>
           ))}
-          <span className="hint small">站在 PCL 与 SLATCL 作者的肩膀上</span>
-        </div>
-        <div className="scan-scope">
-          <div>
-            <span className="scope-k">程序</span>
-            <span className="scope-v">SLATCL</span>
-          </div>
-          <div>
-            <span className="scope-k">技术栈</span>
-            <span className="scope-v">Go + Wails v3 + React</span>
-          </div>
-          <div>
-            <span className="scope-k">服务端</span>
-            <span className="scope-v">slatcl.byethost8.com</span>
-          </div>
-        </div>
-        <div className="row gap8" style={{ marginTop: 12, flexWrap: "wrap" }}>
-          <Btn icon={<Ico name="download" />} onClick={() => Pcl3Service.Check("0", "").then(() => toast("已是最新版本", "ok"))}>
-            检查更新
-          </Btn>
         </div>
       </Card>
 

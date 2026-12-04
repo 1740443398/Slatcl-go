@@ -7346,3 +7346,83 @@ input.home-account-sel::placeholder {
   user-select: none;
   z-index: 0;
 }
+
+/* ============================================================
+   关于卡片：原版 PageOtherAbout 逐行列表（头像 40px + 标题/副标题 + 右侧按钮）
+   ============================================================ */
+.about-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.about-row {
+  display: flex;
+  align-items: center;
+  min-height: 45px;
+  gap: 10px;
+  margin: 0 -4px 0 -4px;
+}
+
+.about-head {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--brush-7);
+  border: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+.about-row-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.about-row-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brush-1);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.about-row-info {
+  font-size: 11px;
+  color: var(--brush-4);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.about-row-action {
+  flex: 0 0 auto;
+  min-width: 120px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ============================================================
+   版本类型方块图标：原版 PCL2 ModDownloadLib.cs:868
+   release=草方块 / snapshot=命令方块 / special=金块 / other=圆石
+   ============================================================ */
+.version-block {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}
+
+.latest-ico .version-block {
+  width: 28px;
+  height: 28px;
+}
+
+/* vrow 里的方块作为行首图标 */
+.vrow .version-block {
+  margin-right: 2px;
+}

@@ -258,6 +258,17 @@ function DownloadDock() {
 /*  资源中心页面外壳                                                    */
 /* ------------------------------------------------------------------ */
 
+/**
+ * 版本类型 → 原版 Minecraft 方块图标，映射自 PCL2 `ModDownloadLib.cs:868`：
+ * release=草方块 / snapshot=命令方块 / special=金块 / 其余=圆石。
+ */
+function versionBlock(type: string): string {
+  if (type === "release") return "/icons/Grass.png";
+  if (type === "snapshot") return "/icons/CommandBlock.png";
+  if (type === "special") return "/icons/GoldBlock.png";
+  return "/icons/CobbleStone.png";
+}
+
 export default function DownloadPage() {
   // 上次停留的分类会被记住，重开程序接着看
   const [cat, setCat] = useState<Cat>("game");
@@ -485,7 +496,22 @@ const GROUPS: Group[] = [
 ];
 
 function GameTab() {
+  // 原版 PCL 的 DownloadVersion：mirror=尽量镜像 / official=优先官方 / auto=跟随全局。
+  // 设置页保存后，下载页必须据此决定是否走国内镜像，否则用户改了没反应。
   const [mirror, setMirror] = useState(true);
+  useEffect(() => {
+    SettingsService.All()
+      .then((all) => {
+        const v = all?.DownloadVersion ?? all?.DownloadSource;
+        if (v === "official" || v === "mojang") setMirror(false);
+        else if (v === "mirror") setMirror(true);
+      })
+      .catch(() => {});
+  }, []);
+  const toggleMirror = (v: boolean) => {
+    setMirror(v);
+    SettingsService.Set("DownloadVersion", v ? "mirror" : "official").catch(() => {});
+  };
   const [q, setQ] = useState("");
   const dq = useDebounced(q, 200);
   const [busyId, setBusyId] = useState("");
@@ -536,7 +562,7 @@ function GameTab() {
       await DownloadService.Install({
         gameDir: "",
         id: v.id,
-        mirror,
+        mirror: mirror,
         threads: 16,
         skipAssets: false,
         maxAssets: 0,
@@ -557,7 +583,7 @@ function GameTab() {
           </div>
         </div>
         <div className="grow" />
-        <CheckBox checked={mirror} onChange={setMirror} label="国内镜像" />
+        <CheckBox checked={mirror} onChange={toggleMirror} label="国内镜像" />
         <Btn icon={<Ico name="refresh" />} onClick={reload} title="刷新清单" />
       </div>
 
@@ -570,8 +596,8 @@ function GameTab() {
               const rel = items.find((v) => v.type === "release");
               const snap = items.find((v) => v.type === "snapshot");
               return [
-                rel && { v: rel, label: "最新正式版", icon: "cube" },
-                snap && { v: snap, label: "最新预览版", icon: "box" },
+                rel && { v: rel, label: "最新正式版", icon: versionBlock(rel.type) },
+                snap && { v: snap, label: "最新预览版", icon: versionBlock(snap.type) },
               ]
                 .filter(Boolean)
                 .map((entry) => {
@@ -579,8 +605,8 @@ function GameTab() {
                   const has = installed.has(e.v.id);
                   return (
                     <div className="latest-item" key={e.v.id}>
-                      <span className={"latest-ico tone-" + (e.icon === "cube" ? "green" : "orange")}>
-                        <Ico name={e.icon} size={22} />
+                      <span className="latest-ico">
+                        <img className="version-block" src={e.icon} alt="" draggable={false} />
                       </span>
                       <div className="latest-main">
                         <div className="latest-ver">
@@ -654,21 +680,12 @@ function GameTab() {
                         return (
                           <div className="vrow" key={v.id}>
                             <div className="vrow-main">
+                              <img className="version-block" src={versionBlock(v.type)} alt="" draggable={false} />
                               <span className="vrow-id">{v.id}</span>
-                              {v.type === "release" && (
-                                <span className="tag blue">
-                                  <img className="release-badge" src="/icons/ReleaseTypes/Release.png" alt="" />正式版
-                                </span>
-                              )}
-                              {v.type === "snapshot" && (
-                                <span className="tag">
-                                  <img className="release-badge" src="/icons/ReleaseTypes/Beta.png" alt="" />快照
-                                </span>
-                              )}
+                              {v.type === "release" && <span className="tag blue">正式版</span>}
+                              {v.type === "snapshot" && <span className="tag">快照</span>}
                               {(v.type === "old_alpha" || v.type === "old_beta") && (
-                                <span className="tag orange">
-                                  <img className="release-badge" src="/icons/ReleaseTypes/Alpha.png" alt="" />旧版
-                                </span>
+                                <span className="tag orange">旧版</span>
                               )}
                               {v.id === data?.latest && <span className="tag green">最新</span>}
                               {has && (
