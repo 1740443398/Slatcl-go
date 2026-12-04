@@ -283,6 +283,114 @@ export class Plugin {
     }
 }
 
+/**
+ * StoreEntry 是广场里的一条插件记录。
+ */
+export class StoreEntry {
+    /**
+     * Creates a new StoreEntry instance.
+     * @param {Partial<StoreEntry>} [$$source = {}] - The source object to create the StoreEntry.
+     */
+    constructor($$source = {}) {
+        if (!("repoFullName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["repoFullName"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("description" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["description"] = "";
+        }
+        if (!("author" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["author"] = "";
+        }
+        if (!("homepage" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["homepage"] = "";
+        }
+        if (!("stars" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["stars"] = 0;
+        }
+        if (!("updatedAt" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["updatedAt"] = "";
+        }
+        if (!("branch" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["branch"] = "";
+        }
+        if (!("pluginId" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["pluginId"] = "";
+        }
+        if (!("version" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["version"] = "";
+        }
+        if (!("templateVersion" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["templateVersion"] = 0;
+        }
+        if (!("displayName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["displayName"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StoreEntry instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {StoreEntry}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StoreEntry(/** @type {Partial<StoreEntry>} */($$parsedSource));
+    }
+}
+
 // Private type creation functions
 const $$createType0 = $Create.Array($Create.Any);
 const $$createType1 = Manifest.createFrom;

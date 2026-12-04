@@ -85,6 +85,28 @@ export function SetEnabled(id, enabled) {
 }
 
 /**
+ * StoreInstall 从广场安装一个插件：下载仓库 zip → 静态审计 → 展开到 Plugins 目录。
+ * 命中危险模式直接拒绝，绝不落地。
+ * @param {string} repo
+ * @param {string} branch
+ * @returns {$CancellablePromise<string>}
+ */
+export function StoreInstall(repo, branch) {
+    return $Call.ByID(1084588206, repo, branch);
+}
+
+/**
+ * StoreList 从 GitHub 拉取插件广场列表。
+ * 只收录基于官方模板、带 .pcl-plugin.json 标记文件的仓库。
+ * @returns {$CancellablePromise<pclplugin$0.StoreEntry[]>}
+ */
+export function StoreList() {
+    return $Call.ByID(77735295).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
  * WriteEntry 写入插件入口界面内容。
  * 
  * 允许插件自己或用户在编辑器里改 main.xaml，改完重新扫描即可生效。
@@ -99,3 +121,5 @@ export function WriteEntry(id, content) {
 // Private type creation functions
 const $$createType0 = pclplugin$0.Plugin.createFrom;
 const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = pclplugin$0.StoreEntry.createFrom;
+const $$createType3 = $Create.Array($$createType2);

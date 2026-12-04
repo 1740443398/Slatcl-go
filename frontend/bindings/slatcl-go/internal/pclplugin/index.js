@@ -4,5 +4,6 @@
 
 export {
     Manifest,
-    Plugin
+    Plugin,
+    StoreEntry
 } from "./models.js";

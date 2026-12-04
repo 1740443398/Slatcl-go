@@ -48,6 +48,12 @@ func newReq(ctx context.Context, u string, body io.Reader) (*http.Request, error
 
 // Get 取一段字节，失败重试三次（指数退避）。
 func Get(ctx context.Context, u string) ([]byte, error) {
+	return GetWithHeaders(ctx, u, nil)
+}
+
+// GetWithHeaders 带自定义请求头取字节。
+// GitHub API 要求 Accept: application/vnd.github+json，否则未认证请求返回 403。
+func GetWithHeaders(ctx context.Context, u string, hdr map[string]string) ([]byte, error) {
 	var last error
 	for i := 0; i < 3; i++ {
 		if i > 0 {
@@ -60,6 +66,9 @@ func Get(ctx context.Context, u string) ([]byte, error) {
 		req, err := newReq(ctx, u, nil)
 		if err != nil {
 			return nil, err
+		}
+		for k, v := range hdr {
+			req.Header.Set(k, v)
 		}
 		resp, err := Client.Do(req)
 		if err != nil {
@@ -89,6 +98,18 @@ func Get(ctx context.Context, u string) ([]byte, error) {
 // GetJSON 取 JSON 并解码。
 func GetJSON(ctx context.Context, u string, out any) error {
 	raw, err := Get(ctx, u)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return fmt.Errorf("解析 %s 失败：%w", u, err)
+	}
+	return nil
+}
+
+// GetJSONWithHeaders 带自定义请求头取 JSON 并解码。
+func GetJSONWithHeaders(ctx context.Context, u string, out any, hdr map[string]string) error {
+	raw, err := GetWithHeaders(ctx, u, hdr)
 	if err != nil {
 		return err
 	}

@@ -7,6 +7,7 @@ import MotdPage from "./MotdPage";
 import LocalPage from "./LocalPage";
 import InstancePage from "./InstancePage";
 import SpeedPage from "./SpeedPage";
+import { ServerPluginsBody } from "./ServerPluginsTab";
 
 interface Luck {
   score: number;
@@ -41,7 +42,7 @@ interface AssetStats {
   shared: boolean;
 }
 
-type ExtraToolId = LabToolId | "motd" | "local" | "instance" | "speed";
+type ExtraToolId = LabToolId | "motd" | "local" | "instance" | "speed" | "srvplugin";
 
 interface ExtraTool {
   id: ExtraToolId;
@@ -63,6 +64,7 @@ const EXTRA_TOOLS: ExtraTool[] = [
   { id: "local", label: "本地资源", desc: "存档、模组、投影、备份", icon: "folder" },
   { id: "instance", label: "版本管理", desc: "概览、设置与 Mod 管理", icon: "inst_overall" },
   { id: "speed", label: "内存优化", desc: "整理工作集与分类清理", icon: "setupgear" },
+  { id: "srvplugin", label: "服务端插件", desc: "Paper / Spigot 的 jar 插件", icon: "srv_versions" },
 ];
 
 export default function ToolboxPage() {
@@ -189,6 +191,8 @@ export default function ToolboxPage() {
             <InstancePage />
           ) : extra === "speed" ? (
             <SpeedPage />
+          ) : extra === "srvplugin" ? (
+            <ServerPluginsBody />
           ) : (
             <LabPage tool={extra as LabToolId} />
           )}

@@ -7217,3 +7217,71 @@ input.home-account-sel::placeholder {
 .tool-open-head {
   margin-bottom: 6px;
 }
+
+/* ============================================================
+   按钮与标题栏文字自适应
+   窗口固定 850x500，按钮文字长了不能撑破卡片或互相挤压。
+   ============================================================ */
+.btn,
+.seg-btn {
+  /* 允许在空间不足时收缩，但不能被压到看不见文字 */
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.btn {
+  /* 文字超长时省略，配合 title 属性看全文 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seg-btn {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 按钮组：空间不足自动换行，不再横向溢出 */
+.page-head.row,
+.row.gap8,
+.filter-row {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+/* 标题与说明文字：长文本省略而不是撑破布局 */
+.page-head-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.page-head-text .page-title,
+.page-head-text .page-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 插件列表项 / 资源行：按钮区固定，文字区自适应收缩 */
+.plug-row,
+.rrow {
+  min-width: 0;
+}
+
+.plug-main,
+.rrow-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.plug-name,
+.rrow-name,
+.plug-desc,
+.rrow-sub,
+.plug-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
