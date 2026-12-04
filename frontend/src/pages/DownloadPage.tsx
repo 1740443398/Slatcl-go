@@ -655,10 +655,20 @@ function GameTab() {
                           <div className="vrow" key={v.id}>
                             <div className="vrow-main">
                               <span className="vrow-id">{v.id}</span>
-                              {v.type === "release" && <span className="tag blue">正式版</span>}
-                              {v.type === "snapshot" && <span className="tag">快照</span>}
+                              {v.type === "release" && (
+                                <span className="tag blue">
+                                  <img className="release-badge" src="/icons/ReleaseTypes/Release.png" alt="" />正式版
+                                </span>
+                              )}
+                              {v.type === "snapshot" && (
+                                <span className="tag">
+                                  <img className="release-badge" src="/icons/ReleaseTypes/Beta.png" alt="" />快照
+                                </span>
+                              )}
                               {(v.type === "old_alpha" || v.type === "old_beta") && (
-                                <span className="tag orange">旧版</span>
+                                <span className="tag orange">
+                                  <img className="release-badge" src="/icons/ReleaseTypes/Alpha.png" alt="" />旧版
+                                </span>
                               )}
                               {v.id === data?.latest && <span className="tag green">最新</span>}
                               {has && (

@@ -14,26 +14,32 @@ interface Donor {
   amount: number;
 }
 
-/** 特别鸣谢名单，与 net 版 PageOtherAbout 的列表一一对应。 */
-const THANKS: { name: string; link?: string; note?: string }[] = [
-  { name: "Terracotta（陶瓦联机）", link: "https://github.com/Terracotta-MC/Terracotta" },
-  { name: "SeaLantern", link: "https://github.com/SeaLantern/SeaLantern" },
-  { name: "PCL-Living-Fork", link: "https://github.com/PCL-Living-Fork/PCL-Living-Fork" },
-  { name: "Campfire", link: "https://github.com/Nulima/Campfire" },
-  { name: "ZCMCL.UILIB", link: "https://github.com/HexCM/Custom-UI-Library" },
-  { name: "bangbang93", link: "https://mirrors.cernet.edu.cn/", note: "赞助镜像源" },
-  { name: "MC 百科", link: "https://zh.minecraft.wiki/", note: "打开百科" },
-  { name: "z0z0r4", link: "https://mcim.mcahz.com/", note: "MCIM 主页" },
-  { name: "EasyTier", link: "https://github.com/EasyTier/EasyTier", note: "GitHub 页面" },
-  { name: "重庆大学开源软件镜像站", link: "https://mirrors.cqu.edu.cn/", note: "打开镜像站" },
-  { name: "零核智能转储镜像", link: "https://mirror.nju.edu.cn/", note: "打开镜像站" },
-  { name: "00ll00" },
-  { name: "Patrick" },
-  { name: "Hao_Tian" },
-  { name: "Minecraft 中文论坛" },
-  { name: "PCL 内群的各位" },
-  { name: "SCL 内群的各位" },
+/**
+ * 特别鸣谢名单，与 net 版 PageOtherAbout 的列表一一对应。
+ * head 是原版 Images/Heads/ 下的真实头像资源，顺序与 PageOtherAbout.xaml 完全一致。
+ */
+const THANKS: { name: string; head: string; link?: string; note?: string }[] = [
+  { name: "Terracotta（陶瓦联机）", head: "terracotta.png", link: "https://github.com/Terracotta-MC/Terracotta" },
+  { name: "SeaLantern", head: "sealantern.png", link: "https://github.com/SeaLantern/SeaLantern" },
+  { name: "PCL-Living-Fork", head: "livingfork.png", link: "https://github.com/PCL-Living-Fork/PCL-Living-Fork" },
+  { name: "Campfire", head: "campfire.png", link: "https://github.com/Nulima/Campfire" },
+  { name: "ZCMCL.UILIB", head: "zcmcl.png", link: "https://github.com/HexCM/Custom-UI-Library" },
+  { name: "bangbang93", head: "bangbang93.png", link: "https://mirrors.cernet.edu.cn/", note: "赞助镜像源" },
+  { name: "MC 百科", head: "wiki.png", link: "https://zh.minecraft.wiki/", note: "打开百科" },
+  { name: "z0z0r4", head: "z0z0r4.png", link: "https://mcim.mcahz.com/", note: "MCIM 主页" },
+  { name: "EasyTier", head: "EasyTier.png", link: "https://github.com/EasyTier/EasyTier", note: "GitHub 页面" },
+  { name: "重庆大学开源软件镜像站", head: "ChongQing.png", link: "https://mirrors.cqu.edu.cn/", note: "打开镜像站" },
+  { name: "零核智能转储镜像", head: "ZCSM.png", link: "https://mirror.nju.edu.cn/", note: "打开镜像站" },
+  { name: "00ll00", head: "00ll00.png" },
+  { name: "Patrick", head: "Patrick.png" },
+  { name: "Hao_Tian", head: "Hao_Tian.png" },
+  { name: "Minecraft 中文论坛", head: "MCBBS.png" },
+  { name: "PCL 内群的各位", head: "PCL2.png" },
+  { name: "SCL 内群的各位", head: "Logo.png" },
 ];
+
+/** 原版「关于」卡顶部的四位作者头像。 */
+const AUTHORS = ["LTCat.png", "HerobrineXia.png", "XiaoDi.png", "Logo.png"];
 
 /** 本版本的二次修改说明，与 net 版保持同样的结构。 */
 const MODIFICATIONS: { name: string; url?: string; license?: string }[] = [
@@ -76,6 +82,12 @@ export default function AboutPage() {
       </div>
 
       <Card title="关于" extra={<span className="hint small">SLATCL · Go 重写版</span>}>
+        <div className="author-heads">
+          {AUTHORS.map((h) => (
+            <img key={h} className="author-head" src={`/icons/Heads/${h}`} alt="PCL 作者" />
+          ))}
+          <span className="hint small">站在 PCL 与 SLATCL 作者的肩膀上</span>
+        </div>
         <div className="scan-scope">
           <div>
             <span className="scope-k">程序</span>
@@ -102,7 +114,7 @@ export default function AboutPage() {
           {THANKS.map((t) => (
             <div className="thanks-row" key={t.name}>
               <span className="thanks-name">
-                <Ico name="person" size={12} />
+                <img className="thanks-head" src={`/icons/Heads/${t.head}`} alt="" />
                 {t.name}
               </span>
               {t.link && (

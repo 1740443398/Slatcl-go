@@ -61,7 +61,7 @@
   --h-btn: 35px; /* MyButton Height */
   --h-btn-lg: 54px; /* BtnLaunch Height */
   --sz-winbtn: 28px; /* BtnTitleMin / Close */
-  --w-left: 232px; /* PageLaunchLeft Width：收窄以贴合 PCL 侧栏比例 */
+  --w-left: 180px; /* 原版设置页侧栏实测约 180px（850x500 截图 x=20..200） */
   --shadow-card: 0 1px 3px rgba(52, 61, 74, 0.07); /* MyDropShadow 3px / 7% */
   --shadow-card-hover: 0 2px 6px rgba(72, 144, 245, 0.4);
 

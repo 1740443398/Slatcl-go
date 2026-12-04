@@ -150,14 +150,6 @@ function mix(a: [number, number, number], b: [number, number, number], wa: numbe
   return [a[0] * wa + b[0] * wb, a[1] * wa + b[1] * wb, a[2] * wa + b[2] * wb];
 }
 
-/** HSL(0-360, 0-100, 0-100) → CSS hsl() 字符串。仅用于非 ColorBrush 的中间色。 */
-function hsl(h: number, s: number, l: number): string {
-  const H = ((h % 360) + 360) % 360;
-  const S = Math.max(0, Math.min(100, s));
-  const L = Math.max(0, Math.min(100, l));
-  return `hsl(${H.toFixed(1)} ${S.toFixed(1)}% ${L.toFixed(1)}%)`;
-}
-
 /**
  * 按主题生成 ColorBrush1~8。
  * 完全复刻 ModSecret.vb:127-134 的系数。
@@ -165,13 +157,11 @@ function hsl(h: number, s: number, l: number): string {
  */
 export function themeBrushes(t: ThemeDef, dark: boolean): Record<string, string> {
   const { h, s, l } = t;
-  // 亮色：完全走 PCL 的 FromHSL2（含色相分区补偿），与原版逐像素一致。
-  // 暗色：原版 PCL2 与 net 版都没有暗色主题，这里是 Go 版自带的派生模式，
-  //       做法与之前一致（亮度反转并收窄），亮色路径不受影响。
-  const mk = (sat: number, light: number) =>
-    dark
-      ? hsl(h, sat, Math.max(6, Math.min(88, 100 - light)))
-      : rgb(fromHSL2(h, sat, light));
+  // 深浅两套必须走同一个 PCL FromHSL2 色阶函数，否则暗色用标准 HSL、
+  // 亮色用带色相补偿的 FromHSL2，观感会分裂成两套体系。
+  // 暗色 = 把亮度镜像（1↔8、2↔7 ...），色相与补偿系数完全不变。
+  const L = (light: number) => (dark ? Math.max(6, Math.min(94, 100 - light)) : light);
+  const mk = (sat: number, light: number) => rgb(fromHSL2(h, sat, L(light)));
 
   const brushes: Record<string, string> = {
     "--brush-1": mk(s * 0.2, 25 + l * 0.3),
@@ -185,30 +175,30 @@ export function themeBrushes(t: ThemeDef, dark: boolean): Record<string, string>
   };
 
   // ColorBg0 = Color4 * 0.4 + Color5 * 0.4 + ColorGray4 * 0.2
-  // 原版用它做控件描边与轨道色，跟着主题走，不能写死。
-  if (!dark) {
-    const c4 = fromHSL2(h, s, 65 + l);
-    const c5 = fromHSL2(h, s, 80 + l * 0.4);
-    const gray4: [number, number, number] = [166, 166, 166];
-    brushes["--brush-bg0"] = rgb(mix(c4, c5, 0.4, 0.4).map((v, i) => v + gray4[i] * 0.2) as [number, number, number]);
-    // ColorBg1 = MyColor(190, Color7)：透明度 190/255 的 Color7
-    const c7 = fromHSL2(h, s, 95);
-    brushes["--brush-bg1"] = `rgb(${Math.round(c7[0])} ${Math.round(c7[1])} ${Math.round(c7[2])} / 0.745)`;
-    // ColorSemiTransparent = MyColor(1, Color8)
-    const c8 = fromHSL2(h, s, 97);
-    brushes["--semi-transparent"] = `rgb(${Math.round(c8[0])} ${Math.round(c8[1])} ${Math.round(c8[2])} / 0.004)`;
-  }
+  // ColorBg1 = MyColor(190, Color7) / ColorSemiTransparent = MyColor(1, Color8)
+  // 这三个深浅都要生成：暗色缺失时会沿用浅色 fallback，出现
+  //「文字背景已经暗了、控件描边和轨道还是亮的」这种割裂。
+  const gray4: [number, number, number] = dark ? [93, 106, 125] : [166, 166, 166];
+  const c4 = fromHSL2(h, s, L(65 + l));
+  const c5 = fromHSL2(h, s, L(80 + l * 0.4));
+  brushes["--brush-bg0"] = rgb(mix(c4, c5, 0.4, 0.4).map((v, i) => v + gray4[i] * 0.2) as [number, number, number]);
+  const c7 = fromHSL2(h, s, L(95));
+  brushes["--brush-bg1"] = `rgb(${Math.round(c7[0])} ${Math.round(c7[1])} ${Math.round(c7[2])} / 0.745)`;
+  const c8 = fromHSL2(h, s, L(97));
+  brushes["--semi-transparent"] = `rgb(${Math.round(c8[0])} ${Math.round(c8[1])} ${Math.round(c8[2])} / 0.004)`;
 
-  // 顶栏渐变：从 ModSecret.vb:170-173 的三段 GradientStop
+  // 顶栏渐变跟随深浅。顶栏原亮度在 48~54，直接镜像只变成 46~52，
+  // 几乎不变，暗色下会出现「亮蓝顶栏 + 深色内容」的割裂；所以暗色单独压暗。
   const d = t.delta;
-  brushes["--topbar-from"] = dark ? hsl(h - d, s, 48 + l) : rgb(fromHSL2(h - d, s, 48 + l));
-  brushes["--topbar-mid"] = dark ? hsl(h, s, 54 + l) : rgb(fromHSL2(h, s, 54 + l));
-  brushes["--topbar-to"] = dark ? hsl(h + d, s, 48 + l) : rgb(fromHSL2(h + d, s, 48 + l));
+  const TL = (light: number) => (dark ? Math.max(16, Math.min(38, light * 0.48)) : light);
+  brushes["--topbar-from"] = rgb(fromHSL2(h - d, s, TL(48 + l)));
+  brushes["--topbar-mid"] = rgb(fromHSL2(h, s, TL(54 + l)));
+  brushes["--topbar-to"] = rgb(fromHSL2(h + d, s, TL(48 + l)));
 
   // 彩色背景渐变（UiBackgroundColorful）
-  brushes["--bg-from"] = hsl(h - 15, s * 0.8, dark ? 14 : 91);
-  brushes["--bg-mid"] = hsl(h, s * 0.8, dark ? 12 : 91);
-  brushes["--bg-to"] = hsl(h + 15, s * 0.8, dark ? 10 : 91);
+  brushes["--bg-from"] = rgb(fromHSL2(h - 15, s * 0.8, dark ? 6 : 91));
+  brushes["--bg-mid"] = rgb(fromHSL2(h, s * 0.8, dark ? 4 : 91));
+  brushes["--bg-to"] = rgb(fromHSL2(h + 15, s * 0.8, dark ? 2 : 91));
 
   return brushes;
 }

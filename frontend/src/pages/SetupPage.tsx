@@ -9,7 +9,7 @@ import {
 } from "../../bindings/slatcl-go";
 import type { Java } from "../../bindings/slatcl-go/internal/minecraft/models";
 import type { SettingsInfo } from "../../bindings/slatcl-go/models";
-import { Btn, Card, CheckBox, Empty, Field, Ico, Segmented, Slider, Spinner, toast } from "../ui";
+import { Btn, Card, CheckBox, Empty, Field, Ico, Segmented, Slider, Spinner, toast, useTheme } from "../ui";
 
 /* ---------------------------------------------------------------------------
    设置页：对齐 net 版 PageSetup 的四组结构。
@@ -886,6 +886,7 @@ function UiGroup({
   set: (k: string, v: string) => void;
   save: (keys: string[]) => Promise<void>;
 }) {
+  const dark = useTheme() === "dark";
   // net 版「功能隐藏」里的页面开关清单
   const HIDES: { key: string; label: string; top?: boolean }[] = [
     { key: "HidePageDownload", label: "下载" },
@@ -938,7 +939,8 @@ function UiGroup({
         <div className="section-head" style={{ marginTop: 14 }}>主题配色</div>
         <div className="theme-grid">
           {THEMES.map((t) => {
-            const brushes = themeBrushes(t, false);
+            // 预览跟随当前深浅状态，深色模式下不再显示一排亮色圆点
+            const brushes = themeBrushes(t, dark);
             const on = (cfg.ThemeColor ?? "cat") === t.value;
             return (
               <label

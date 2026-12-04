@@ -107,7 +107,7 @@ function PluginStoreTab() {
         </div>
         <div className="grow" />
         <Btn small icon={<Ico name="refresh" />} onClick={reload}>刷新</Btn>
-        <Btn small onClick={() => window.open("https://github.com/1740443398/pcl-plugin-template", "_blank")}>
+        <Btn small icon={<Ico name="template" />} onClick={() => window.open("https://github.com/1740443398/pcl-plugin-template", "_blank")}>
           怎么发布我的插件
         </Btn>
       </div>
@@ -146,10 +146,11 @@ function PluginStoreTab() {
                     {e.author} · ★ {e.stars} · 模板 v{e.templateVersion}
                   </div>
                 </div>
-                <Btn small onClick={() => window.open(e.homepage, "_blank")}>GitHub</Btn>
+                <Btn small icon={<Ico name="source" />} onClick={() => window.open(e.homepage, "_blank")}>GitHub</Btn>
                 <Btn
                   small
                   variant="primary"
+                  icon={<Ico name="download" size={12} />}
                   disabled={!!installing}
                   onClick={async () => {
                     setInstalling(e.repoFullName);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SettingsService, WinService } from "../bindings/slatcl-go";
-import { applyTheme, DEFAULT_THEME } from "./theme";
+import { applyTheme, DEFAULT_THEME, findTheme } from "./theme";
 import DownloadPage from "./pages/DownloadPage";
 import LaunchPage from "./pages/LaunchPage";
 import LinkPage from "./pages/LinkPage";
@@ -380,6 +380,17 @@ export default function App() {
       <div className="win" data-theme={theme} ref={winRef}>
         <div className="frame">
           <div className="titlebar">
+            {/* 原版 ModSecret.cs:534：主题 5~13 时 ImgTitle 铺满顶栏，
+                透明度 0.5（滑稽彩 13 为 0.25）。资源取自 Images/Themes/。 */}
+            {findTheme(themeColor).id >= 5 && findTheme(themeColor).id <= 13 && (
+              <img
+                className="title-banner"
+                src={`/icons/Themes/${findTheme(themeColor).id}.png`}
+                style={{ opacity: findTheme(themeColor).id === 13 ? 0.25 : 0.5 }}
+                alt=""
+                draggable={false}
+              />
+            )}
             <div
               className="brand"
               title="SLATCL"

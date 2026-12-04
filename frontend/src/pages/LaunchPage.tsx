@@ -26,7 +26,16 @@ function tailPath(p: string, keep = 18): string {
   return p.slice(0, 3) + "…" + p.slice(p.length - keep);
 }
 
-/** 头像块：微软账号显示皮肤头，离线账号显示首字母，免得列表一片空白。 */
+/** 原版 Images/Skins/ 的默认皮肤，按账号名稳定挑选，避免手绘近似。 */
+const DEFAULT_SKINS = ["Steve", "Alex", "Ari", "Efe", "Kai", "Makena", "Noor", "Sunny", "Zuri"];
+function defaultSkin(name?: string): string {
+  const s = name ?? "Steve";
+  let hash = 0;
+  for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) | 0;
+  return `/icons/Skins/${DEFAULT_SKINS[Math.abs(hash) % DEFAULT_SKINS.length]}.png`;
+}
+
+/** 头像块：微软账号显示皮肤头，其余用原版 Skins 贴图，免得列表一片空白。 */
 function Avatar({ acc }: { acc?: Account | null }) {
   if (acc?.skinUrl) {
     return (
@@ -35,33 +44,18 @@ function Avatar({ acc }: { acc?: Account | null }) {
       </span>
     );
   }
-  const ch = (acc?.name ?? "P").trim().slice(0, 1).toUpperCase();
-  return <span className={"acct-ava" + (acc?.type === "microsoft" ? " ms" : "")}>{ch}</span>;
+  return (
+    <span className="acct-ava">
+      <img src={defaultSkin(acc?.name)} alt="" draggable={false} />
+    </span>
+  );
 }
 
-/** 主页大头像：没有皮肤贴图时给一个 Minecraft 风格的像素头，避免空白。 */
+/** 主页大头像：没有皮肤贴图时用原版 Skins 贴图，不再手绘近似像素头。 */
 function PixelAvatar({ acc }: { acc?: Account | null }) {
-  if (acc?.skinUrl) {
-    return (
-      <span className="home-ava">
-        <img src={acc.skinUrl} alt="" draggable={false} />
-      </span>
-    );
-  }
   return (
     <span className="home-ava">
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <rect width="16" height="16" fill="#c4a07a" />
-        <rect x="0" y="0" width="16" height="4" fill="#8d8d8d" />
-        <rect x="0" y="4" width="2" height="7" fill="#8d8d8d" />
-        <rect x="14" y="4" width="2" height="7" fill="#8d8d8d" />
-        <rect x="3" y="6" width="3" height="2" fill="#fff" />
-        <rect x="10" y="6" width="3" height="2" fill="#fff" />
-        <rect x="4" y="6" width="2" height="2" fill="#3b5b9a" />
-        <rect x="11" y="6" width="2" height="2" fill="#3b5b9a" />
-        <rect x="5" y="11" width="6" height="1" fill="#8a6248" />
-        <rect x="6" y="12" width="4" height="1" fill="#a87a5c" />
-      </svg>
+      <img src={acc?.skinUrl || defaultSkin(acc?.name)} alt="" draggable={false} />
     </span>
   );
 }
