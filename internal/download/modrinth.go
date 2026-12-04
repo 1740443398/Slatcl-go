@@ -17,7 +17,7 @@ import (
 	"slatcl-go/internal/fetch"
 )
 
-const modrinthAPI = "https://api.modrinth.com/v2"
+var modrinthAPI = "https://api.modrinth.com/v2"
 
 // SearchHit 是搜索结果里的一条。
 type SearchHit struct {
@@ -296,7 +296,7 @@ func InstallProject(ctx context.Context, opt InstallOptions, onFile func(string)
 		if onFile != nil {
 			onFile(f.Filename)
 		}
-		if err := fetch.Download(ctx, f.URL, dst, f.Hashes["sha1"], nil); err != nil {
+		if err := fetch.DownloadMirror(ctx, f.URL, dst, f.Hashes["sha1"], nil); err != nil {
 			return fmt.Errorf("下载 %s 失败：%w", f.Filename, err)
 		}
 		title := v.Name
@@ -462,7 +462,7 @@ func InstallMrpack(ctx context.Context, gameDir, packPath string, onFile func(st
 		}
 		var lastErr error
 		for _, u := range j.urls {
-			if err := fetch.Download(ctx, u, j.dst, j.sha1, nil); err == nil {
+			if err := fetch.DownloadMirror(ctx, u, j.dst, j.sha1, nil); err == nil {
 				mu.Lock()
 				sum.Files++
 				mu.Unlock()

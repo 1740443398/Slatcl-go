@@ -273,6 +273,15 @@ func Mirror(u string) string {
 		{"https://libraries.minecraft.net", "https://bmclapi2.bangbang93.com/maven"},
 		{"https://maven.minecraftforge.net", "https://bmclapi2.bangbang93.com/maven"},
 		{"https://files.minecraftforge.net/maven", "https://bmclapi2.bangbang93.com/maven"},
+		// 社区资源镜像，规则对齐 PCL2 的 DlSourceModGet：
+		// Modrinth 与 CurseForge 的接口、CDN 都走 mcimirror。
+		{"https://api.modrinth.com", "https://mod.mcimirror.top/modrinth"},
+		{"https://staging-api.modrinth.com", "https://mod.mcimirror.top/modrinth"},
+		{"https://cdn.modrinth.com", "https://mod.mcimirror.top"},
+		{"https://api.curseforge.com", "https://mod.mcimirror.top/curseforge"},
+		{"https://edge.forgecdn.net", "https://mod.mcimirror.top"},
+		{"https://mediafilez.forgecdn.net", "https://mod.mcimirror.top"},
+		{"https://media.forgecdn.net", "https://mod.mcimirror.top"},
 	}
 	out := u
 	for _, r := range repl {
@@ -281,4 +290,21 @@ func Mirror(u string) string {
 		}
 	}
 	return out
+}
+
+// DownloadMirror 下载文件，优先走镜像地址，失败再回退原始地址。
+//
+// 社区资源（Modrinth / CurseForge）的 CDN 在国内很慢，
+// PCL2 用 mod.mcimirror.top 做中转，这里沿用同一套规则。
+// 镜像缺文件或超时时会自动回退，不会因为镜像挂了就没法装资源。
+func DownloadMirror(ctx context.Context, u, dst, sha1 string, progress func(done, total int64)) error {
+	mirrored := Mirror(u)
+	if mirrored == u {
+		return Download(ctx, u, dst, sha1, progress)
+	}
+	if err := Download(ctx, mirrored, dst, sha1, progress); err == nil {
+		return nil
+	}
+	// 镜像失败（多半是文件没同步），用原始地址再试一次
+	return Download(ctx, u, dst, sha1, progress)
 }

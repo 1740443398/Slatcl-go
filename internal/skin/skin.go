@@ -121,3 +121,31 @@ func Resize(img image.Image, w, h int) image.Image {
 	}
 	return out
 }
+
+// LoadPNG 读一张 PNG 文件，返回原始字节与尺寸。
+//
+// 给共享内存总线用：大块二进制不必再 base64 塞进 IPC 的 JSON 里。
+func LoadPNG(path string) (raw []byte, width, height int, err error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	cfg, err := png.DecodeConfig(bytes.NewReader(b))
+	if err != nil {
+		return nil, 0, 0, fmt.Errorf("图像不是 PNG：%w", err)
+	}
+	return b, cfg.Width, cfg.Height, nil
+}
+
+// PNGOf 从 data URL 里取出原始 PNG 字节，供共享内存总线输出。
+func PNGOf(dataURL string) ([]byte, error) {
+	s := strings.TrimSpace(dataURL)
+	if idx := strings.Index(s, ","); strings.HasPrefix(s, "data:") && idx > 0 {
+		s = s[idx+1:]
+	}
+	raw, err := base64.StdEncoding.DecodeString(s)
+	if err != nil {
+		return nil, fmt.Errorf("图像数据损坏：%w", err)
+	}
+	return raw, nil
+}

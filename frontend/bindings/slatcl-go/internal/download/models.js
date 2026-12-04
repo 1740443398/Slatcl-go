@@ -685,6 +685,65 @@ export class Project {
 }
 
 /**
+ * ResourceCounts 是各社区资源类型的可用条目总数。
+ */
+export class ResourceCounts {
+    /**
+     * Creates a new ResourceCounts instance.
+     * @param {Partial<ResourceCounts>} [$$source = {}] - The source object to create the ResourceCounts.
+     */
+    constructor($$source = {}) {
+        if (!("mod" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["mod"] = 0;
+        }
+        if (!("modpack" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["modpack"] = 0;
+        }
+        if (!("resourcepack" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["resourcepack"] = 0;
+        }
+        if (!("shader" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["shader"] = 0;
+        }
+        if (!("datapack" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["datapack"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ResourceCounts instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ResourceCounts}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ResourceCounts(/** @type {Partial<ResourceCounts>} */($$parsedSource));
+    }
+}
+
+/**
  * SearchHit 是搜索结果里的一条。
  */
 export class SearchHit {

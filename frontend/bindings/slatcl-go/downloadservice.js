@@ -42,7 +42,10 @@ export function Cancel(taskID) {
 }
 
 /**
- * CurseForgeEnabled 告诉前端当前是否配置了 CurseForge Key。
+ * CurseForgeEnabled 告诉前端当前是否可用 CurseForge 源。
+ * 
+ * 内置了 PCL2 的公共代理 Key，所以没填自己的 Key 时这个源照样能用；
+ * 填了自己的 Key 则优先用自己的。
  * @returns {$CancellablePromise<boolean>}
  */
 export function CurseForgeEnabled() {
@@ -187,6 +190,16 @@ export function ProjectVersions(id, loader, gameVer) {
 }
 
 /**
+ * ResourceCounts 取各社区资源类型的条目总数，供侧栏显示真实规模。
+ * @returns {$CancellablePromise<download$0.ResourceCounts>}
+ */
+export function ResourceCounts() {
+    return $Call.ByID(808611317).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType14($result);
+    }));
+}
+
+/**
  * Search 检索 Modrinth + CurseForge 两个源，合并去重。
  * 用户在设置里填了 CurseForge Key 才会启用 CurseForge 源。
  * @param {string} query
@@ -199,7 +212,7 @@ export function ProjectVersions(id, loader, gameVer) {
  */
 export function Search(query, ptype, loader, gameVer, limit, offset) {
     return $Call.ByID(887978857, query, ptype, loader, gameVer, limit, offset).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType15($result);
+        return $$createType16($result);
     }));
 }
 
@@ -210,7 +223,7 @@ export function Search(query, ptype, loader, gameVer, limit, offset) {
  */
 export function Targets() {
     return $Call.ByID(966096033).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType17($result);
+        return $$createType18($result);
     }));
 }
 
@@ -229,7 +242,8 @@ const $$createType10 = download$0.Project.createFrom;
 const $$createType11 = $Create.Nullable($$createType10);
 const $$createType12 = download$0.Version.createFrom;
 const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = download$0.SearchResult.createFrom;
-const $$createType15 = $Create.Nullable($$createType14);
-const $$createType16 = $models.InstallTarget.createFrom;
-const $$createType17 = $Create.Array($$createType16);
+const $$createType14 = download$0.ResourceCounts.createFrom;
+const $$createType15 = download$0.SearchResult.createFrom;
+const $$createType16 = $Create.Nullable($$createType15);
+const $$createType17 = $models.InstallTarget.createFrom;
+const $$createType18 = $Create.Array($$createType17);

@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Events } from "@wailsio/runtime";
 import { CommunityService, DownloadService, ToolboxService } from "../../bindings/slatcl-go";
 import { Btn, Card, Empty, Field, Ico, Modal, Progress, Spinner, fmtBytes, toast } from "../ui";
+import LabPage, { type LabToolId } from "./lab/LabPage";
+import MotdPage from "./MotdPage";
+import LocalPage from "./LocalPage";
+import InstancePage from "./InstancePage";
+import SpeedPage from "./SpeedPage";
 
 interface Luck {
   score: number;
@@ -36,7 +41,32 @@ interface AssetStats {
   shared: boolean;
 }
 
+type ExtraToolId = LabToolId | "motd" | "local" | "instance" | "speed";
+
+interface ExtraTool {
+  id: ExtraToolId;
+  label: string;
+  desc: string;
+  icon: string;
+}
+
+/** 扩展工具清单：实验室里的生成器，加上版本管理与查询类工具。 */
+const EXTRA_TOOLS: ExtraTool[] = [
+  { id: "gradient", label: "渐变字", desc: "彩色渐变文字", icon: "other_toolbox" },
+  { id: "command", label: "命令生成", desc: "常用命令拼装", icon: "other_toolbox" },
+  { id: "recipe", label: "配方生成", desc: "数据包配方 JSON", icon: "other_toolbox" },
+  { id: "banner", label: "旗帜设计", desc: "像素预览与命令", icon: "other_toolbox" },
+  { id: "skin", label: "皮肤编辑器", desc: "64×64 像素画", icon: "other_toolbox" },
+  { id: "seedmap", label: "种子地图", desc: "精确种子地形图", icon: "other_toolbox" },
+  { id: "translate", label: "模组翻译", desc: "整包 lang 汉化", icon: "other_toolbox" },
+  { id: "motd", label: "服务器查询", desc: "MOTD / 延迟 / 在线人数", icon: "globe" },
+  { id: "local", label: "本地资源", desc: "存档、模组、投影、备份", icon: "folder" },
+  { id: "instance", label: "版本管理", desc: "概览、设置与 Mod 管理", icon: "inst_overall" },
+  { id: "speed", label: "内存优化", desc: "整理工作集与分类清理", icon: "setupgear" },
+];
+
 export default function ToolboxPage() {
+  const [extra, setExtra] = useState<ExtraToolId | null>(null);
   const [luck, setLuck] = useState<Luck | null>(null);
   const [junk, setJunk] = useState<Junk[]>([]);
   const [total, setTotal] = useState(0);
@@ -120,8 +150,50 @@ export default function ToolboxPage() {
     <>
       <div className="page-head">
         <div className="page-title">百宝箱</div>
-        <div className="page-note">不常用的功能收在这里：人品、内存、垃圾清理、临时下载。</div>
+        <div className="page-note">
+          所有不常用的小功能都收在这一页：生成器、查询、翻译、地图、版本管理，
+          以及人品、内存、垃圾清理、临时下载。点卡片直接进对应工具。
+        </div>
       </div>
+
+      {/* 扩展工具：点卡片进入，不再往侧栏里塞入口 */}
+      <div className="tool-grid">
+        {EXTRA_TOOLS.map((t) => (
+          <button key={t.id} className="tool-card" onClick={() => setExtra(t.id)}>
+            <span className="tool-card-ico">
+              <Ico name={t.icon} size={18} />
+            </span>
+            <span className="tool-card-text">
+              <span className="tool-card-name">{t.label}</span>
+              <span className="tool-card-desc">{t.desc}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {extra && (
+        <div className="tool-open">
+          <div className="tool-open-head">
+            <button className="li back" onClick={() => setExtra(null)}>
+              <svg viewBox="0 0 16 16">
+                <path d="M10.8,2.2 L5.2,8 L10.8,13.8 L12.2,12.4 L8,8 L12.2,3.6 Z" />
+              </svg>
+              <span>返回百宝箱</span>
+            </button>
+          </div>
+          {extra === "motd" ? (
+            <MotdPage />
+          ) : extra === "local" ? (
+            <LocalPage />
+          ) : extra === "instance" ? (
+            <InstancePage />
+          ) : extra === "speed" ? (
+            <SpeedPage />
+          ) : (
+            <LabPage tool={extra as LabToolId} />
+          )}
+        </div>
+      )}
 
       <div className="two-col rows">
         <div className="col">

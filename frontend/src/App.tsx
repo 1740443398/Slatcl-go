@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SettingsService, WinService } from "../bindings/slatcl-go";
 import { applyTheme, DEFAULT_THEME } from "./theme";
 import DownloadPage from "./pages/DownloadPage";
 import LaunchPage from "./pages/LaunchPage";
 import LinkPage from "./pages/LinkPage";
-import LocalPage from "./pages/LocalPage";
-import MotdPage from "./pages/MotdPage";
 import MoreHomePage, { type MainTab } from "./pages/MoreHomePage";
 import HelpPage from "./pages/HelpPage";
-import SpeedPage from "./pages/SpeedPage";
 import PluginPage from "./pages/PluginPage";
 import ServerPage from "./pages/ServerPage";
 import SetupPage from "./pages/SetupPage";
@@ -16,9 +13,6 @@ import ToolboxPage from "./pages/ToolboxPage";
 import AboutPage from "./pages/AboutPage";
 import FeedbackPage from "./pages/FeedbackPage";
 import VotePage from "./pages/VotePage";
-import InstancePage from "./pages/InstancePage";
-import OtherPluginPage from "./pages/OtherPluginPage";
-import LabPage, { type LabToolId } from "./pages/lab/LabPage";
 import { Boundary, Ico, ThemeCtx, Toaster } from "./ui";
 
 /* ---------------------------------------------------------------------------
@@ -34,8 +28,14 @@ interface TabDef {
   icon: string;
 }
 
-/* 顶栏标签：图标全部取自 SLATCL/PCL 原版 XAML 的 Logo 路径，
-   viewBox 沿用原始画布，图形比例才和 net 版一致。 */
+/**
+ * 顶栏标签：顺序、文字、图标路径全部取自 PCL 的 FormMain.xaml
+ * （BtnTitleSelect0 ~ 6），连 viewBox 都按原始画布给，图形比例才对得上。
+ *
+ * 原版的设置页提供「隐藏页面」开关（HidePageDownload / HidePageLink /
+ * HidePageSetup / HidePageOther 等），用户可自行决定顶栏留哪几项。
+ * 所以这里保留全部页面，由 hiddenTabs 按设置过滤，功能一个不少。
+ */
 const TABS: TabDef[] = [
   { id: "launch", label: "启动", icon: "nav_launch" },
   { id: "download", label: "下载", icon: "nav_download" },
@@ -46,9 +46,19 @@ const TABS: TabDef[] = [
   { id: "plugin", label: "插件", icon: "nav_plugin" },
 ];
 
+/** 各顶栏页面对应的「隐藏页面」设置项，与 PCL 的 HidePage* 键同名。 */
+const TAB_HIDE_KEY: Record<TabId, string> = {
+  launch: "HideSetupLaunch",
+  download: "HidePageDownload",
+  link: "HidePageLink",
+  setup: "HidePageSetup",
+  more: "HidePageOther",
+  server: "HidePageServer",
+  plugin: "HidePagePlugin",
+};
+
 const ICON_MIN = "M0,0 h15 v2 h-15 v-2 Z";
 const ICON_CLOSE = "M2,0 L0,2 8,10 0,18 2,20 10,12 18,20 20,18 12,10 20,2 18,0 10,8 2,0Z";
-const ICON_BACK = "M10.8,2.2 L5.2,8 L10.8,13.8 L12.2,12.4 L8,8 L12.2,3.6 Z";
 
 interface ToolDef {
   id: string;
@@ -56,43 +66,24 @@ interface ToolDef {
   desc: string;
   icon: string;
   group?: string;
-  lab?: LabToolId;
+  lab?: string;
 }
 
+/**
+ * 更多页的左侧导航。
+ *
+ * 与 net 版 PageOtherLeft 的六项完全一致：帮助 / 关于与鸣谢 / 百宝箱 / 插件 / 反馈 / 新功能投票。
+ *
+ * Go 版多出来的工具（生成器、查询、翻译、地图、版本管理…）不再往侧栏里塞，
+ * 全部收进「百宝箱」页内的卡片网格——侧栏保持原版一层，工具仍一个不少。
+ */
 const TOOLS: ToolDef[] = [
-  // ---- net 版 PageOtherLeft 的六项，顺序与图标完全一致 ----
   { id: "help", label: "帮助", desc: "常见问题、快捷键、版本鸣谢", icon: "other_help", group: "更多" },
   { id: "about", label: "关于与鸣谢", desc: "特别鸣谢、赞助者与法律信息", icon: "other_about", group: "更多" },
-  { id: "toolbox", label: "百宝箱", desc: "人品、临时下载、总线统计", icon: "other_toolbox", group: "更多" },
-  { id: "otherplugin", label: "插件", desc: "新建插件骨架、插件广场与开发文档", icon: "other_plugin", group: "更多" },
+  { id: "toolbox", label: "百宝箱", desc: "生成器、查询、翻译、人品、内存优化", icon: "other_toolbox", group: "更多" },
+  { id: "otherplugin", label: "插件", desc: "启动器插件与服务端插件", icon: "other_plugin", group: "更多" },
   { id: "feedback", label: "反馈", desc: "提交问题与改进建议", icon: "other_feedback", group: "更多" },
   { id: "vote", label: "新功能投票", desc: "看看大家都在要什么功能", icon: "other_vote", group: "更多" },
-  // ---- Go 版扩展工具，net 版没有的一并保留 ----
-  { id: "home", label: "主页", desc: "欢迎页与常用功能入口", icon: "box", group: "工具" },
-  { id: "motd", label: "服务器查询", desc: "MOTD / 延迟 / 在线人数 / DNS", icon: "cloud", group: "工具" },
-  { id: "local", label: "本地资源", desc: "存档、模组、投影、备份、实例", icon: "folder", group: "工具" },
-  { id: "instance", label: "版本管理", desc: "概览、设置、Mod 管理与导出", icon: "inst_overall", group: "工具" },
-  { id: "lab", label: "实验室工具箱", desc: "渐变字、皮肤、种子地图、翻译…", icon: "puzzle", group: "工具" },
-  { id: "webmap", label: "精确种子地图", desc: "内嵌浏览器打开", icon: "map", group: "工具", lab: "seedmap" },
-  { id: "translate", label: "模组翻译", desc: "整包 lang 汉化 Agent", icon: "book", group: "工具", lab: "translate" },
-  { id: "speed", label: "内存优化", desc: "整理工作集、分类清理、环境信息", icon: "wrench", group: "系统" },
-];
-
-interface LabToolDef {
-  id: LabToolId;
-  label: string;
-  desc: string;
-}
-
-const LAB_TOOLS: LabToolDef[] = [
-  { id: "gradient", label: "渐变字", desc: "彩色渐变文字" },
-  { id: "command", label: "命令生成", desc: "常用命令拼装" },
-  { id: "recipe", label: "配方生成", desc: "数据包配方 JSON" },
-  { id: "banner", label: "旗帜设计", desc: "像素预览与命令" },
-  { id: "skin", label: "皮肤编辑器", desc: "64×64 像素画" },
-  { id: "seedmap", label: "种子地图", desc: "生物群系示意图" },
-  { id: "translate", label: "模组翻译", desc: "GLM 批量翻译" },
-  { id: "launcher", label: "启动器管理", desc: "一键启停本机启动器" },
 ];
 
 function Icon({ tab }: { tab: TabDef }) {
@@ -102,7 +93,7 @@ function Icon({ tab }: { tab: TabDef }) {
 export default function App() {
   const [current, setCurrent] = useState<TabId>("launch");
   const [tool, setTool] = useState("home");
-  const [labTool, setLabTool] = useState<LabToolId>("gradient");
+  const [labTool, setLabTool] = useState<string>("gradient");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   // 主题配色（PCL 16 套 HSL 主题），默认龙猫蓝
   const [themeColor, setThemeColor] = useState<string>("cat");
@@ -115,6 +106,11 @@ export default function App() {
   const [pageDir, setPageDir] = useState(0);
   // 动画速度（对应 PCL2 的 ModAnimation.AniSpeed），0=关闭动画
   const [animSpeed, setAnimSpeed] = useState(1);
+  // 被隐藏的顶栏页面（对应 PCL 的 HidePage* 设置项）
+  const [hiddenTabs, setHiddenTabs] = useState<Set<TabId>>(new Set());
+
+  /** 实际显示的顶栏标签：被隐藏的过滤掉。 */
+  const visibleTabs = useMemo(() => TABS.filter((t) => !hiddenTabs.has(t.id)), [hiddenTabs]);
 
   /**
    * 切页并记录方向，交给页面动画决定推入方向。
@@ -147,6 +143,13 @@ export default function App() {
           const sp = Number(a.DebugAnim);
           if (!Number.isNaN(sp)) setAnimSpeed(Math.max(0, Math.min(10, sp)));
         }
+        // 隐藏页面：对应 PCL 设置页的 HidePage* 开关
+        const hidden = new Set<TabId>();
+        for (const t of TABS) {
+          if (a[TAB_HIDE_KEY[t.id]] === "1") hidden.add(t.id);
+        }
+        setHiddenTabs(hidden);
+
         if (a.LastTab && TABS.some((t) => t.id === a.LastTab)) setCurrent(a.LastTab as TabId);
         if (a.LastTool && TOOLS.some((t) => t.id === a.LastTool)) setTool(a.LastTool);
       })
@@ -194,6 +197,46 @@ export default function App() {
     return () => window.removeEventListener("anim-speed-changed", onSpeed);
   }, []);
 
+  // 隐藏页面改动即时生效（与主题同理）
+  useEffect(() => {
+    const onHide = (ev: Event) => {
+      const v = (ev as CustomEvent<string>).detail;
+      if (!v) return;
+      setHiddenTabs((prev) => {
+        const next = new Set(prev);
+        for (const t of TABS) {
+          if (t.id === v) next.add(t.id);
+        }
+        return next;
+      });
+    };
+    const onShow = (ev: Event) => {
+      const v = (ev as CustomEvent<string>).detail;
+      if (!v) return;
+      setHiddenTabs((prev) => {
+        const next = new Set(prev);
+        for (const t of TABS) {
+          if (t.id === v) next.delete(t.id);
+        }
+        return next;
+      });
+    };
+    window.addEventListener("tab-hidden-changed", onHide);
+    window.addEventListener("tab-shown-changed", onShow);
+    return () => {
+      window.removeEventListener("tab-hidden-changed", onHide);
+      window.removeEventListener("tab-shown-changed", onShow);
+    };
+  }, []);
+
+  // 当前页被隐藏时自动切到第一个可见页
+  useEffect(() => {
+    if (hiddenTabs.size === 0) return;
+    if (!hiddenTabs.has(current)) return;
+    const first = TABS.find((t) => !hiddenTabs.has(t.id));
+    if (first) setCurrent(first.id);
+  }, [hiddenTabs, current]);
+
   useEffect(() => {
     if (!hydrated.current) return;
     SettingsService.Set("LastTab", current).catch(() => {});
@@ -221,7 +264,8 @@ export default function App() {
     const box = wrap.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     setPill({ left: r.left - box.left, width: r.width, ready: true });
-  }, [current]);
+    // visibleTabs 变化后（用户隐藏了某个页面）位置要重算
+  }, [current, visibleTabs]);
 
   useEffect(() => {
     const onResize = () => {
@@ -242,26 +286,8 @@ export default function App() {
 
   const moreLeft = (
     <>
-      {tool === "lab" ? (
-        <>
-          <div className="li back" onClick={() => setTool("home")}>
-            <svg viewBox="0 0 16 16">
-              <path d={ICON_BACK} />
-            </svg>
-            <span>返回</span>
-          </div>
-          <div className="group-title">实验室工具箱</div>
-          {LAB_TOOLS.map((t) => (
-            <div
-              key={t.id}
-              className={"li" + (labTool === t.id ? " active" : "")}
-              title={t.desc}
-              onClick={() => setLabTool(t.id)}
-            >
-              <span>{t.label}</span>
-            </div>
-          ))}
-        </>
+      {false ? (
+        <></>
       ) : (
         <>
           {TOOLS.map((t, i) => {
@@ -305,17 +331,12 @@ export default function App() {
           }}
         />
       )}
-      {tool === "motd" && <MotdPage />}
-      {tool === "local" && <LocalPage />}
       {tool === "toolbox" && <ToolboxPage />}
-      {tool === "lab" && <LabPage tool={labTool} />}
-      {tool === "speed" && <SpeedPage />}
       {tool === "help" && <HelpPage />}
       {tool === "about" && <AboutPage />}
       {tool === "feedback" && <FeedbackPage />}
       {tool === "vote" && <VotePage />}
-      {tool === "instance" && <InstancePage />}
-      {tool === "otherplugin" && <OtherPluginPage />}
+      {tool === "otherplugin" && <PluginPage />}
     </>
   );
 
@@ -366,7 +387,18 @@ export default function App() {
               role="button"
               tabIndex={0}
             >
-              SLATCL
+              {/* 原版 PCL 的顶栏手写体 logo，路径取自 FormMain.xaml 的 ShapeTitleLogo，
+                  白色描边 Stroke=#FFFFFFFF / StrokeThickness=2.2 */}
+              <svg viewBox="0 0 85 30" width="39" height="14" aria-hidden="true">
+                <path
+                  d="M26,29 L26,4 L32,4 A7,7 180 0 1 32,18L26,18 M62.5,6.5 A10,11.5 180 1 0 62.5,24.5M71,2.5 L71,27 L84.5,27"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </div>
 
             <div className="tabwrap" ref={tabsRef} role="tablist">
@@ -378,7 +410,7 @@ export default function App() {
                   opacity: pill.ready ? 1 : 0,
                 }}
               />
-              {TABS.map((t) => (
+              {visibleTabs.map((t) => (
                 <button
                   key={t.id}
                   data-tab={t.id}

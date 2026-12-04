@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Events } from "@wailsio/runtime";
-import { DownloadService } from "../../bindings/slatcl-go";
+import { DownloadService, SettingsService } from "../../bindings/slatcl-go";
 import LoaderInstallTab from "./LoaderInstallTab";
 import { Btn, BusyBlock, Card, CheckBox, Empty, Ico, LazyImg, Modal, Progress, fmtBytes, fmtNum, fmtTime, onEnter, toast, useAsync, useDebounced } from "../ui";
 
 type Cat = "game" | "loader" | "mod" | "modpack" | "resourcepack" | "shader" | "datapack";
-
-/** 每页拉多少条，与后端 Search 的 limit 一致。 */
-const PAGE_SIZE = 60;
 
 interface CatDef {
   id: Cat;
@@ -19,14 +16,23 @@ interface CatDef {
   mrType: string;
 }
 
+/**
+ * 下载页左侧分类。
+ *
+ * 顺序与原版 PCL2 的 PageDownloadLeft 完全一致：
+ *   原版游戏 → 「社区资源」分组 → Mod / 整合包 / 数据包 / 资源包 / 光影包
+ * 图标取自原版 MyListItem 的 Logo 路径（1024 坐标系），比例才对得上。
+ *
+ * 「加载器安装」是 Go 版新增的，装在原版游戏之后，不挤占社区资源的位置。
+ */
 const CATS: CatDef[] = [
-  { id: "game", label: "原版游戏", desc: "Mojang 官方清单，装完即可启动", icon: "cube", group: "游戏版本", mrType: "" },
+  { id: "game", label: "原版游戏", desc: "Mojang 官方清单，装完即可启动", icon: "dl_game", group: "游戏版本", mrType: "" },
   { id: "loader", label: "加载器安装", desc: "Forge · Fabric · NeoForge · OptiFine", icon: "wrench", group: "游戏版本", mrType: "" },
-  { id: "mod", label: "Mod", desc: "Modrinth · CurseForge · 自动补前置", icon: "puzzle", group: "社区资源", mrType: "mod" },
-  { id: "modpack", label: "整合包", desc: "一键解包并补全文件", icon: "box", group: "社区资源", mrType: "modpack" },
-  { id: "datapack", label: "数据包", desc: "塞进 datapacks 目录", icon: "data", group: "社区资源", mrType: "datapack" },
-  { id: "resourcepack", label: "资源包", desc: "材质与音效", icon: "image", group: "社区资源", mrType: "resourcepack" },
-  { id: "shader", label: "光影包", desc: "Iris / OptiFine 光影包", icon: "sun", group: "社区资源", mrType: "shader" },
+  { id: "mod", label: "Mod", desc: "Modrinth · CurseForge · 自动补前置", icon: "dl_mod", group: "社区资源", mrType: "mod" },
+  { id: "modpack", label: "整合包", desc: "一键解包并补全文件", icon: "dl_pack", group: "社区资源", mrType: "modpack" },
+  { id: "datapack", label: "数据包", desc: "塞进 datapacks 目录", icon: "dl_data", group: "社区资源", mrType: "datapack" },
+  { id: "resourcepack", label: "资源包", desc: "材质与音效", icon: "dl_rpack", group: "社区资源", mrType: "resourcepack" },
+  { id: "shader", label: "光影包", desc: "Iris / OptiFine 光影包", icon: "dl_shader", group: "社区资源", mrType: "shader" },
 ];
 
 interface Prog {
@@ -253,7 +259,19 @@ function DownloadDock() {
 /* ------------------------------------------------------------------ */
 
 export default function DownloadPage() {
+  // 上次停留的分类会被记住，重开程序接着看
   const [cat, setCat] = useState<Cat>("game");
+  useEffect(() => {
+    SettingsService.All()
+      .then((all) => {
+        const v = all?.DownloadCat;
+        if (v && CATS.some((c) => c.id === v)) setCat(v as Cat);
+      })
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    SettingsService.Set("DownloadCat", cat).catch(() => {});
+  }, [cat]);
   const [counts, setCounts] = useState<Record<string, number>>({});
 
   // 侧栏计数：已安装的版本数由 Manifest 顺带带出来
@@ -265,6 +283,28 @@ export default function DownloadPage() {
     if (!mf) return;
     setCounts((c) => ({ ...c, game: mf.installed?.length ?? 0 }));
   }, [mf]);
+
+  // 社区资源计数：直接显示各分类下真实有多少条，
+  // 避免用户以为资源很少（实际 Mod 有九万多个）。
+  useEffect(() => {
+    let alive = true;
+    DownloadService.ResourceCounts()
+      .then((r) => {
+        if (!alive || !r) return;
+        setCounts((c) => ({
+          ...c,
+          mod: r.mod,
+          modpack: r.modpack,
+          resourcepack: r.resourcepack,
+          shader: r.shader,
+          datapack: r.datapack,
+        }));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   return (
     <div className="page-split">
@@ -281,7 +321,7 @@ export default function DownloadPage() {
             >
               <Ico name={c.icon} size={14} />
               <span className="nav-item-text">{c.label}</span>
-              {counts[c.id] ? <span className="nav-item-count">{counts[c.id]}</span> : null}
+              {counts[c.id] ? <span className="nav-item-count">{fmtNum(counts[c.id])}</span> : null}
             </div>
           </div>
         ))}
@@ -289,7 +329,7 @@ export default function DownloadPage() {
         <div className="nav-note">
           版本与资源走国内镜像
           <br />
-          模组来自 Modrinth
+          模组来自 Modrinth 与 CurseForge
         </div>
       </aside>
       <div className="page-main">
@@ -667,8 +707,9 @@ function ProjectTab({ ptype }: { ptype: Cat }) {
   const [detail, setDetail] = useState<Hit | null>(null);
 
   // 分页：累计已加载的结果，「加载更多」按 offset 追加
-  // 每页拉 60 条：Modrinth 与 CurseForge 合并去重后单页能出更多，翻页次数更少
-  const PAGE = 60;
+  // 每页拉 100 条：后端会把额度平分给 Modrinth 与 CurseForge（各 50，正好都在
+  // 各自的单页上限内），合并去重后单页能出更多，翻页次数更少。
+  const PAGE = 100;
   const [loaded, setLoaded] = useState<Hit[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -936,7 +977,7 @@ function ProjectTab({ ptype }: { ptype: Cat }) {
         <div className="page-pager">
           <Btn
             small
-            disabled={loaded.length <= PAGE_SIZE}
+            disabled={loaded.length <= PAGE}
             icon={<Ico name="back" size={12} />}
             onClick={() => {
               setLoaded([]);

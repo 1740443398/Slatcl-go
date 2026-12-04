@@ -45,6 +45,10 @@ export function PclPluginInstalled() {
   const [detail, setDetail] = useState<PluginRow | null>(null);
   const [entry, setEntry] = useState("");
   const [editing, setEditing] = useState(false);
+  const [scaffoldOpen, setScaffoldOpen] = useState(false);
+  const [scaffoldId, setScaffoldId] = useState("com.example.demo");
+  const [scaffoldName, setScaffoldName] = useState("示例插件");
+  const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
 
   const load = useCallback(async () => {
@@ -126,6 +130,9 @@ export function PclPluginInstalled() {
         <Btn small icon={<Ico name="refresh" />} onClick={load}>
           重新扫描
         </Btn>
+        <Btn small variant="primary" icon={<Ico name="plg_create" />} onClick={() => setScaffoldOpen(true)}>
+          新建插件骨架
+        </Btn>
       </div>
 
       {loading ? (
@@ -161,6 +168,62 @@ export function PclPluginInstalled() {
           ))}
         </div>
       )}
+
+      {/* 新建插件骨架 */}
+      <Modal
+        open={scaffoldOpen}
+        title="新建插件骨架"
+        onClose={() => setScaffoldOpen(false)}
+        width={520}
+        footer={
+          <>
+            <Btn onClick={() => setScaffoldOpen(false)}>取消</Btn>
+            <Btn
+              variant="primary"
+              disabled={busy || !scaffoldId.trim()}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await PluginService.CreateScaffold(scaffoldId, scaffoldName);
+                  toast("示例插件已生成，可以在「已安装」里看到它", "ok");
+                  setScaffoldOpen(false);
+                  void load();
+                } catch (e) {
+                  toast(String(e), "err");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {busy ? "生成中…" : "生成"}
+            </Btn>
+          </>
+        }
+      >
+        <div className="page-stack" style={{ gap: 10 }}>
+          <div className="hint small">
+            生成 plugin.json 清单 + main.xaml 界面 + config.xaml 配置页，
+            改完文件回到「已安装」点「重新扫描」即可看到效果。
+          </div>
+          <div className="field">
+            <div className="field-label" style={{ flex: "0 0 70px" }}>
+              插件标识
+            </div>
+            <input
+              className="input"
+              value={scaffoldId}
+              placeholder="com.example.demo"
+              onChange={(e) => setScaffoldId(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <div className="field-label" style={{ flex: "0 0 70px" }}>
+              插件名称
+            </div>
+            <input className="input" value={scaffoldName} onChange={(e) => setScaffoldName(e.target.value)} />
+          </div>
+        </div>
+      </Modal>
 
       {/* 插件详情 */}
       <Modal

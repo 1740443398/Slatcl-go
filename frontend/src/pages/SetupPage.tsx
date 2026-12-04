@@ -887,7 +887,7 @@ function UiGroup({
   save: (keys: string[]) => Promise<void>;
 }) {
   // net 版「功能隐藏」里的页面开关清单
-  const HIDES: { key: string; label: string }[] = [
+  const HIDES: { key: string; label: string; top?: boolean }[] = [
     { key: "HidePageDownload", label: "下载" },
     { key: "HidePageLink", label: "联机" },
     { key: "HidePageSetup", label: "设置" },
@@ -901,6 +901,9 @@ function UiGroup({
     { key: "HideOtherTest", label: "百宝箱" },
     { key: "HideOtherFeedback", label: "反馈" },
     { key: "HideOtherVote", label: "新功能投票" },
+    // 顶栏页面：与 App.tsx 的 TAB_HIDE_KEY 一一对应
+    { key: "HidePageServer", label: "顶栏 · 开服", top: true },
+    { key: "HidePagePlugin", label: "顶栏 · 插件", top: true },
   ];
 
   const FITS = [
@@ -1139,7 +1142,18 @@ function UiGroup({
             <CheckBox
               key={h.key}
               checked={cfg[h.key] === "1"}
-              onChange={(v) => set(h.key, v ? "1" : "")}
+              onChange={(v) => {
+                set(h.key, v ? "1" : "");
+                // 顶栏页面即时生效，不用重启
+                if (h.top) {
+                  const id = h.key === "HidePageServer" ? "server" : "plugin";
+                  window.dispatchEvent(
+                    new CustomEvent(v ? "tab-hidden-changed" : "tab-shown-changed", {
+                      detail: id,
+                    }),
+                  );
+                }
+              }}
               label={h.label}
             />
           ))}

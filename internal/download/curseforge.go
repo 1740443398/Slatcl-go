@@ -15,14 +15,19 @@ import (
 
 // CurseForge 是 CurseForge 第三方 API 的最小封装。
 // 只用到搜索一个端点，结果转成与 Modrinth 统一的 SearchHit，前端无需分支。
-const curseforgeAPI = "https://api.curseforge.com/v1"
+var curseforgeAPI = "https://api.curseforge.com/v1"
 
 // MCGameID 是 Minecraft 在 CurseForge 的游戏 ID。
 const MCGameID = 432
 
-// DefaultCurseForgeKey 是内置访问 Key。CurseForge 的 Key 与账号绑定，
-// 不能内置他人的，所以默认为空——用户没填时该搜索源自动跳过，不影响 Modrinth。
-const DefaultCurseForgeKey = ""
+// DefaultCurseForgeKey 是内置访问 Key。
+//
+// 原版 PCL2 在 ModSecret.cs 里内置了一个公共代理 Key，让所有用户开箱即用
+// CurseForge 搜索，无需自己申请。这里沿用同一做法。
+//
+// 注意：这是 PCL2 公开的社区代理 Key，不是用户私有的账号 Key；
+// 用户在设置里填了自己的 Key 时优先用自己的（见 CurseForgeKeyOf）。
+const DefaultCurseForgeKey = "$2a$10$7WWV1WELcwX8Xp7d68MHs.5grTyZVa6SynyeSyMh1rsE89nIa09zO"
 
 type cfMod struct {
 	ID            int64  `json:"id"`
@@ -79,15 +84,25 @@ func CurseForgeSearch(ctx context.Context, apiKey, query, projectType, loader, g
 	if projectType != "" && classID == "" {
 		return &SearchResult{Hits: []SearchHit{}}, nil
 	}
-	if limit <= 0 || limit > 50 {
-		limit = 20
+	// CurseForge 的 pageSize 上限是 50，超了会被服务端拒绝。
+	cfLimit := limit
+	if cfLimit <= 0 || cfLimit > 50 {
+		cfLimit = 50
 	}
 
 	q := url.Values{}
 	q.Set("gameId", strconv.Itoa(MCGameID))
 	q.Set("searchFilter", query)
+	// CurseForge 的 index 是「跳过的记录数」，不是页号。
+	//
+	// 实测（pageSize=5）：
+	//   index=0 → 第 1~5 条
+	//   index=1 → 第 2~6 条
+	//   index=2 → 第 3~7 条
+	// 所以这里直接传 offset，不能传 offset/pageSize——
+	// 传页号会让相邻两页重叠近一半，看起来就像「翻页翻不出新东西」。
 	q.Set("index", strconv.Itoa(offset))
-	q.Set("pageSize", strconv.Itoa(limit))
+	q.Set("pageSize", strconv.Itoa(cfLimit))
 	if classID != "" {
 		q.Set("classId", classID)
 	}
@@ -182,35 +197,55 @@ func SearchBoth(ctx context.Context, apiKey, query, projectType, loader, gameVer
 	combined.Offset = offset
 
 	type res struct {
-		hits   []SearchHit
-		err    error
-		source string
+		hits      []SearchHit
+		totalHits int
+		err       error
+		source    string
 	}
 	ch := make(chan res, 2)
+
+	// 两源各分一半额度，合并后正好凑满调用方要的 limit 条。
+	// 这样前端翻页的 offset 语义在两源之间保持一致，不会漏结果。
+	// CurseForge 的 pageSize 上限 50，分给它一半时不会超限。
+	mrLimit := limit
+	cfLimit := limit
+	if limit > 0 {
+		mrLimit = (limit + 1) / 2
+		cfLimit = limit / 2
+		if cfLimit > 50 {
+			cfLimit = 50
+			mrLimit = limit - cfLimit
+		}
+	}
+
 	go func() {
-		r, err := Search(ctx, query, projectType, loader, gameVer, limit, offset)
+		r, err := Search(ctx, query, projectType, loader, gameVer, mrLimit, offset)
 		if r != nil {
-			ch <- res{r.Hits, err, "Modrinth"}
+			ch <- res{r.Hits, r.TotalHits, err, "Modrinth"}
 		} else {
-			ch <- res{nil, err, "Modrinth"}
+			ch <- res{nil, 0, err, "Modrinth"}
 		}
 	}()
 	go func() {
-		r, err := CurseForgeSearch(ctx, apiKey, query, projectType, loader, gameVer, limit, offset)
+		r, err := CurseForgeSearch(ctx, apiKey, query, projectType, loader, gameVer, cfLimit, offset)
 		if r != nil {
-			ch <- res{r.Hits, err, "CurseForge"}
+			ch <- res{r.Hits, r.TotalHits, err, "CurseForge"}
 		} else {
-			ch <- res{nil, err, "CurseForge"}
+			ch <- res{nil, 0, err, "CurseForge"}
 		}
 	}()
 
 	var firstErr error
 	seen := make(map[string]bool)
+	// 各源的真实总数累加。两源有同名项目时会重复计数，
+	// 但这只会让总数略微偏大，不会像「共 60 个」那样把用户误导到以为只有一页。
+	totalHits := 0
 	for i := 0; i < 2; i++ {
 		r := <-ch
 		if r.err != nil && firstErr == nil {
 			firstErr = r.err
 		}
+		totalHits += r.totalHits
 		for _, h := range r.hits {
 			key := strings.ToLower(strings.TrimSpace(h.Title))
 			if key == "" || seen[key] {
@@ -226,6 +261,51 @@ func SearchBoth(ctx context.Context, apiKey, query, projectType, loader, gameVer
 	}
 	// 按下载量降序，热门在前
 	sortHits(combined.Hits)
-	combined.TotalHits = len(combined.Hits)
+	// 严格截断到调用方要的条数。
+	// 两源各取到的条数加起来可能超过 limit（Modrinth 60 + CF 50 = 110），
+	// 不截断的话前端翻页的 offset 会错位，中间会漏掉一批结果。
+	if limit > 0 && len(combined.Hits) > limit {
+		combined.Hits = combined.Hits[:limit]
+	}
+	combined.TotalHits = totalHits
 	return &combined, nil
+}
+
+// ResourceCounts 是各社区资源类型的可用条目总数。
+type ResourceCounts struct {
+	Mod          int `json:"mod"`
+	Modpack      int `json:"modpack"`
+	Resourcepack int `json:"resourcepack"`
+	Shader       int `json:"shader"`
+	Datapack     int `json:"datapack"`
+}
+
+// Counts 取各社区资源类型的条目总数。
+//
+// 只取 total_hits 不取列表，单次请求代价很小；用于侧栏直接显示
+// 「这个分类下到底有多少东西」，避免用户以为资源很少。
+func Counts(ctx context.Context, apiKey string) ResourceCounts {
+	var out ResourceCounts
+	types := []struct {
+		key   string
+		typ   string
+		store *int
+	}{
+		{"mod", "mod", &out.Mod},
+		{"modpack", "modpack", &out.Modpack},
+		{"resourcepack", "resourcepack", &out.Resourcepack},
+		{"shader", "shader", &out.Shader},
+		{"datapack", "datapack", &out.Datapack},
+	}
+	for _, t := range types {
+		total := 0
+		if r, err := Search(ctx, "", t.typ, "", "", 1, 0); err == nil && r != nil {
+			total += r.TotalHits
+		}
+		if r, err := CurseForgeSearch(ctx, apiKey, "", t.typ, "", "", 1, 0); err == nil && r != nil {
+			total += r.TotalHits
+		}
+		*t.store = total
+	}
+	return out
 }

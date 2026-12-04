@@ -28,13 +28,13 @@ body {
    窗口骨架：Margin 12 的阴影层 + 圆角 6 的本体（PCL：PanBack Margin=12，
    BorderForm Margin=8，RectForm Radius=6）
    --------------------------------------------------------------------------- */
+/* 窗口外框：对齐 PCL2 的 FormMain.xaml
+   —— BorderForm Margin=8（阴影留白）+ RadiusX/RadiusY=6（圆角） */
 .win {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  /* frameless 窗口没有系统阴影，外圈留白会看着像镶了条白边，
-     改成贴满窗口，圆角交给系统与 .frame 自己 */
-  padding: 0;
+  padding: 8px;
   background: transparent;
 }
 
@@ -44,7 +44,11 @@ body {
   flex: 1;
   min-height: 0;
   min-width: 0;
-  border-radius: 0;
+  /* 原版 BorderForm 的圆角 6px */
+  border-radius: 6px;
+  /* 原版 AllowsTransparency 窗口自带描边，frameless 下由这里补上 */
+  border: 1px solid rgba(52, 61, 74, 0.35);
+  box-shadow: 0 6px 22px rgba(20, 32, 56, 0.28);
   overflow: hidden;
   background: var(--brush-8);
 }
@@ -7037,4 +7041,179 @@ input.home-account-sel::placeholder {
   line-height: 1.6;
   resize: vertical;
   min-height: 200px;
+}
+
+/* ============================================================
+   二级侧栏：对齐 PCL2 的 MyListItem（Type="RadioBox"）
+   —— 高 36，左侧蓝色竖条指示选中，文字用主色
+   ============================================================ */
+.page-nav .li {
+  position: relative;
+  height: 36px;
+  padding: 0 12px 0 14px;
+  border-radius: 0;
+  color: var(--brush-1);
+  font-size: 13px;
+  background: transparent;
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.page-nav .li::before {
+  /* 原版选中项左侧的蓝色竖条 */
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 0;
+  border-radius: 0 2px 2px 0;
+  background: var(--brush-3);
+  transform: translateY(-50%);
+  transition: height 200ms var(--ease-out);
+}
+
+.page-nav .li:hover {
+  background: var(--brush-7);
+}
+
+.page-nav .li.active {
+  background: transparent;
+  color: var(--brush-3);
+  font-weight: 600;
+}
+
+.page-nav .li.active::before {
+  height: 20px;
+}
+
+.page-nav .li.active .ico {
+  opacity: 1;
+  color: var(--brush-3);
+}
+
+/* 分组标题：原版是 Opacity=0.6 的小字 */
+.page-nav .group-title {
+  opacity: 0.6;
+  font-size: var(--f-caption);
+  padding: 8px 12px 4px;
+  color: var(--brush-1);
+}
+
+/* 侧栏计数徽标 */
+.page-nav .nav-item-count {
+  background: var(--brush-6);
+  color: var(--brush-2);
+}
+
+/* ============================================================
+   设置页 / 更多页左栏：与原版 MyListItem 一致的竖条选中态
+   这两页用的是 .left 容器（而非 .page-nav），因此单独覆盖。
+   ============================================================ */
+.left .nav-item {
+  position: relative;
+  border-radius: 0;
+}
+
+.left .nav-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 0;
+  border-radius: 0 2px 2px 0;
+  background: var(--brush-3);
+  transform: translateY(-50%);
+  transition: height 200ms var(--ease-out);
+}
+
+.left .nav-item:hover:not(.active) {
+  background: var(--brush-7);
+}
+
+.left .nav-item.active {
+  background: transparent;
+  color: var(--brush-3);
+  font-weight: 600;
+}
+
+.left .nav-item.active::before {
+  height: 20px;
+}
+
+.left .nav-item.active .ico {
+  color: var(--brush-3);
+}
+
+/* ============================================================
+   百宝箱扩展工具：卡片网格，点卡片直接进工具
+   ============================================================ */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+}
+
+.tool-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    border-color 200ms var(--ease-out);
+}
+
+.tool-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--brush-3);
+}
+
+.tool-card-ico {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-small);
+  background: var(--brush-6);
+  color: var(--brush-3);
+}
+
+.tool-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tool-card-name {
+  font-size: var(--f-body);
+  font-weight: 600;
+  color: var(--brush-1);
+}
+
+.tool-card-desc {
+  font-size: var(--f-caption);
+  color: var(--gray-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 打开某个工具后的容器 */
+.tool-open {
+  margin-top: 4px;
+}
+
+.tool-open-head {
+  margin-bottom: 6px;
 }

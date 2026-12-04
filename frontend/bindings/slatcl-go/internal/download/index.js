@@ -12,6 +12,7 @@ export {
     MrpackSummary,
     Options,
     Project,
+    ResourceCounts,
     SearchHit,
     SearchResult,
     Version,

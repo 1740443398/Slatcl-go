@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { DownloadService, ServerService } from "../../bindings/slatcl-go";
-import { PclPluginCreate, PclPluginInstalled } from "./PclPluginTabs";
+import { PclPluginInstalled } from "./PclPluginTabs";
 import {
   Btn,
   Card,
@@ -51,17 +51,13 @@ const PLG_SUBS: { id: PlgSub; label: string; icon: string }[] = [
 ];
 
 /**
- * PCL 插件生态：启动器自身的插件（对应 net 版 PagePluginHost）。
+ * 「已安装」内容区里的分段：服务端插件与启动器插件是两套东西。
  *
- * 与服务端插件是两套东西 —— 服务端插件是 Minecraft 的 jar，
- * 这里管的是启动器插件：独立目录 + plugin.json 清单 + main.xaml 界面。
+ * 服务端插件是 Minecraft 的 jar；启动器插件是独立目录 +
+ * plugin.json 清单 + main.xaml 界面。
+ * 分段放在内容区而不是侧栏里，避免侧栏再套一层。
  */
-type PclPlgSub = "pcl-installed" | "pcl-create";
-
-const PCL_PLG_SUBS: { id: PclPlgSub; label: string; icon: string }[] = [
-  { id: "pcl-installed", label: "启动器插件", icon: "plg_installed" },
-  { id: "pcl-create", label: "新建插件", icon: "plg_create" },
-];
+type InstalledKind = "server" | "launcher";
 
 export default function PluginPage() {
   const { data } = useAsync<SrvInfo[]>(
@@ -71,7 +67,7 @@ export default function PluginPage() {
   const servers = useMemo(() => data ?? [], [data]);
   const [sel, setSel] = useState("");
   const [sub, setSub] = useState<PlgSub>("installed");
-  const [pclSub, setPclSub] = useState<PclPlgSub | null>(null);
+  const [kind, setKind] = useState<InstalledKind>("launcher");
 
   useEffect(() => {
     if (!sel && servers.length > 0) setSel(servers[0].name);
@@ -86,33 +82,15 @@ export default function PluginPage() {
         {PLG_SUBS.map((s) => (
           <div
             key={s.id}
-            className={"li nav-item" + (sub === s.id && pclSub === null ? " active" : "")}
-            onClick={() => {
-              setSub(s.id);
-              setPclSub(null);
-            }}
+            className={"li nav-item" + (sub === s.id ? " active" : "")}
+            onClick={() => setSub(s.id)}
           >
             <Ico name={s.icon} size={14} />
             <span className="nav-item-text">{s.label}</span>
           </div>
         ))}
 
-        {/* PCL 插件生态：启动器自身的插件，与服务端插件是两套东西 */}
-        <div className="group-title" style={{ marginTop: 10 }}>
-          启动器插件
-        </div>
-        {PCL_PLG_SUBS.map((s) => (
-          <div
-            key={s.id}
-            className={"li nav-item" + (pclSub === s.id ? " active" : "")}
-            onClick={() => setPclSub(s.id)}
-          >
-            <Ico name={s.icon} size={14} />
-            <span className="nav-item-text">{s.label}</span>
-          </div>
-        ))}
-
-        {sub === "installed" && pclSub === null && (
+        {sub === "installed" && kind === "server" && (
           <>
             <div className="group-title" style={{ marginTop: 10 }}>
               服务端
@@ -138,22 +116,36 @@ export default function PluginPage() {
           </>
         )}
         <div style={{ flex: 1 }} />
-        <div className="nav-note">插件装进所选服务端的 plugins 目录</div>
+        <div className="nav-note">启动器插件放在 Plugins 目录
+服务端插件装进所选服务端的 plugins 目录</div>
       </aside>
 
       <div className="page-main">
-        {pclSub !== null ? (
-          pclSub === "pcl-installed" ? (
-            <PclPluginInstalled />
-          ) : (
-            <PclPluginCreate onDone={() => setPclSub("pcl-installed")} />
-          )
-        ) : sub === "installed" ? (
-          !sel ? (
-            <Empty title="还没有服务端" desc="插件依附于服务端，请先在「开服」里创建一个" />
-          ) : (
-            <PluginBody key={sel} server={sel} />
-          )
+        {sub === "installed" ? (
+          <>
+            {/* 服务端插件与启动器插件是两类，分段放在内容区里，不占侧栏 */}
+            <div className="seg seg-top">
+              <button
+                className={"seg-btn" + (kind === "launcher" ? " on" : "")}
+                onClick={() => setKind("launcher")}
+              >
+                启动器插件
+              </button>
+              <button
+                className={"seg-btn" + (kind === "server" ? " on" : "")}
+                onClick={() => setKind("server")}
+              >
+                服务端插件
+              </button>
+            </div>
+            {kind === "launcher" ? (
+              <PclPluginInstalled />
+            ) : !sel ? (
+              <Empty title="还没有服务端" desc="插件依附于服务端，请先在「开服」里创建一个" />
+            ) : (
+              <PluginBody key={sel} server={sel} />
+            )}
+          </>
         ) : sub === "create" ? (
           <PluginCreateTab />
         ) : sub === "store" ? (

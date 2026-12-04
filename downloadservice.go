@@ -184,12 +184,25 @@ func (s *DownloadService) Search(query, ptype, loader, gameVer string, limit, of
 	return download.SearchBoth(context.Background(), cfKey, query, ptype, loader, gameVer, limit, offset)
 }
 
-// CurseForgeEnabled 告诉前端当前是否配置了 CurseForge Key。
+// CurseForgeEnabled 告诉前端当前是否可用 CurseForge 源。
+//
+// 内置了 PCL2 的公共代理 Key，所以没填自己的 Key 时这个源照样能用；
+// 填了自己的 Key 则优先用自己的。
 func (s *DownloadService) CurseForgeEnabled() bool {
+	return download.CurseForgeKeyOf(s.userCurseForgeKey()) != ""
+}
+
+// ResourceCounts 取各社区资源类型的条目总数，供侧栏显示真实规模。
+func (s *DownloadService) ResourceCounts() download.ResourceCounts {
+	return download.Counts(context.Background(), s.userCurseForgeKey())
+}
+
+// userCurseForgeKey 读用户自己填的 CurseForge Key（可能为空）。
+func (s *DownloadService) userCurseForgeKey() string {
 	if s.store == nil {
-		return false
+		return ""
 	}
-	return strings.TrimSpace(s.store.Get("CurseForgeKey")) != ""
+	return strings.TrimSpace(s.store.Get("CurseForgeKey"))
 }
 
 // Project 取项目详情。

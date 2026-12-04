@@ -26,7 +26,7 @@ func main() {
 	defer bus.Close()
 
 	seedSvc := &SeedMapService{bus: bus}
-	skinSvc := &SkinService{store: store}
+	skinSvc := &SkinService{store: store, bus: bus}
 	translateSvc := &TranslateService{store: store}
 	launcherSvc := &LauncherService{store: store}
 	settingsSvc := &SettingsService{store: store}
@@ -88,17 +88,19 @@ func main() {
 	pluginSvc.app = app
 	linkSvc.app = app
 
-	// 尺寸比 PCL 原版放大了：现在左侧导航 + 内容区 + 详情三栏同时在场，
-	// 850 宽会把下载列表挤成一条。Frameless 仍保留 Win11 的圆角与投影。
+	// 窗口规格对齐 PCL2 原版（FormMain.xaml）：
+	//   Width=850 Height=500，MinWidth=810 MinHeight=470
+	// 原版是 WindowStyle=None + 自绘边框与圆角（RadiusX/Y=6），
+	// 所以这里保持 Frameless，边框与圆角由前端 .frame 负责绘制。
 	mainWindow = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            "SLATCL",
-		Width:            1180,
-		Height:           760,
-		MinWidth:         960,
-		MinHeight:        620,
+		Width:            850,
+		Height:           500,
+		MinWidth:         810,
+		MinHeight:        470,
 		Frameless:        true,
-		BackgroundColour: application.NewRGB(234, 242, 254),
+		BackgroundColour: application.NewRGB(255, 255, 255),
 		URL:              "/",
 		Windows: application.WindowsWindow{
 			Theme: application.Light,

@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -183,6 +184,7 @@ func fallbackSeed(seed string) string {
 type SkinService struct {
 	app      *application.App
 	store    *settings.Store
+	bus      *assetbus.Bus
 	lastPath string
 }
 
@@ -196,6 +198,11 @@ type SkinOpenResult struct {
 	Height  int    `json:"height"`
 }
 
+// dataURLFallback 在没有共享内存总线时退回 data URL。
+func dataURLFallback(raw []byte) string {
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(raw)
+}
+
 // Open 弹文件对话框选一张皮肤。
 func (s *SkinService) Open() SkinOpenResult {
 	path, err := s.app.Dialog.OpenFile().
@@ -205,12 +212,18 @@ func (s *SkinService) Open() SkinOpenResult {
 	if err != nil || path == "" {
 		return SkinOpenResult{OK: false, Error: "已取消"}
 	}
-	dataURL, w, h, err := skin.LoadFile(path)
+	// PNG 走共享内存总线，不 base64 塞进 IPC 的 JSON：
+	// 一张 64×64 皮肤 base64 后会涨 33%，走管道两端各多一次全量拷贝。
+	raw, w, h, err := skin.LoadPNG(path)
 	if err != nil {
-		return SkinOpenResult{OK: false, Error: err.Error(), Path: path, Width: w, Height: h}
+		return SkinOpenResult{OK: false, Error: err.Error(), Path: path}
 	}
 	s.lastPath = path
-	return SkinOpenResult{OK: true, DataURL: dataURL, Path: path, Width: w, Height: h}
+	url := dataURLFallback(raw)
+	if s.bus != nil {
+		url = s.bus.Publish(raw, "image/png", "skin.png")
+	}
+	return SkinOpenResult{OK: true, DataURL: url, Path: path, Width: w, Height: h}
 }
 
 // Save 保存画布。saveAs 为 true 或此前没存过时弹对话框。
