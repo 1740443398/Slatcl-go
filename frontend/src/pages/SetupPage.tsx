@@ -9,7 +9,7 @@ import {
 } from "../../bindings/slatcl-go";
 import type { Java } from "../../bindings/slatcl-go/internal/minecraft/models";
 import type { SettingsInfo } from "../../bindings/slatcl-go/models";
-import { Btn, Card, Empty, Field, Ico, Segmented, Spinner, Switch, toast } from "../ui";
+import { Btn, Card, CheckBox, Empty, Field, Ico, Segmented, Slider, Spinner, toast } from "../ui";
 
 /* ---------------------------------------------------------------------------
    设置页：对齐 net 版 PageSetup 的四组结构。
@@ -540,7 +540,7 @@ function LaunchGroup({
           </Btn>
         </div>
         <Field label="自定义皮肤开关" wide={70} nowrap>
-          <Switch
+          <CheckBox
             checked={cfg.CustomSkin === "1"}
             onChange={(v) => set("CustomSkin", v ? "1" : "")}
             label="启用自定义皮肤（全版本，含 1.19.3+）"
@@ -600,32 +600,32 @@ function LaunchGroup({
           </select>
         </Field>
         <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-          <Switch
+          <CheckBox
             checked={cfg.WaitPreRun === "1"}
             onChange={(v) => set("WaitPreRun", v ? "1" : "")}
             label="等待命令执行完成后再继续启动"
           />
-          <Switch
+          <CheckBox
             checked={cfg.DisableModUpdate === "1"}
             onChange={(v) => set("DisableModUpdate", v ? "1" : "")}
             label="禁止为此版本更新 Mod"
           />
-          <Switch
+          <CheckBox
             checked={cfg.DisableAssets === "1"}
             onChange={(v) => set("DisableAssets", v ? "1" : "")}
             label="完全不更改 assets，不校验 libraries 与主 jar"
           />
-          <Switch
+          <CheckBox
             checked={cfg.DisableJLW === "1"}
             onChange={(v) => set("DisableJLW", v ? "1" : "")}
             label="禁用 Java Launch Wrapper"
           />
-          <Switch
+          <CheckBox
             checked={cfg.DisableUnsafe === "1"}
             onChange={(v) => set("DisableUnsafe", v ? "1" : "")}
             label="禁用 LWJGL Unsafe Agent"
           />
-          <Switch
+          <CheckBox
             checked={cfg.HighGpu === "1"}
             onChange={(v) => set("HighGpu", v ? "1" : "")}
             label="自动将启动器与 Java 改为使用高性能显卡"
@@ -922,7 +922,7 @@ function UiGroup({
   return (
     <>
       <Card title="基础">
-        <Switch
+        <CheckBox
           checked={cfg.ShowLauncherIcon !== "0"}
           onChange={(v) => set("ShowLauncherIcon", v ? "1" : "")}
           label="打开启动器时显示 PCL 图标"
@@ -931,24 +931,32 @@ function UiGroup({
           <Btn onClick={() => toast("感谢支持 PCL 的开发工作！", "info")}>支持 PCL 开发！</Btn>
         </div>
 
-        {/* 主题配色：与 PCL 个性化页「基础」卡的 16 套主题一一对应 */}
+        {/* 主题配色：对齐 PCL 个性化页「基础」卡的 16 套主题（MyRadioBox 5 列 × 3 行） */}
         <div className="section-head" style={{ marginTop: 14 }}>主题配色</div>
         <div className="theme-grid">
           {THEMES.map((t) => {
             const brushes = themeBrushes(t, false);
+            const on = (cfg.ThemeColor ?? "cat") === t.value;
             return (
-              <button
+              <label
                 key={t.value}
-                className={"theme-chip" + ((cfg.ThemeColor ?? "cat") === t.value ? " on" : "")}
-                onClick={() => {
-                  set("ThemeColor", t.value);
-                  window.dispatchEvent(new CustomEvent("theme-color-changed", { detail: t.value }));
-                }}
+                className={"radio-box theme-radio" + (on ? " on" : "")}
                 title={t.label}
-                style={{ background: brushes["--brush-3"] }}
               >
-                <span className="theme-chip-label">{t.label}</span>
-              </button>
+                <input
+                  type="radio"
+                  name="theme-color"
+                  checked={on}
+                  onChange={() => {
+                    set("ThemeColor", t.value);
+                    window.dispatchEvent(new CustomEvent("theme-color-changed", { detail: t.value }));
+                  }}
+                />
+                <span className="radio-ring" style={{ borderColor: brushes["--brush-3"] }}>
+                  <span className="radio-dot" style={{ background: brushes["--brush-3"] }} />
+                </span>
+                <span className="radio-label theme-radio-label">{t.label}</span>
+              </label>
             );
           })}
         </div>
@@ -972,30 +980,24 @@ function UiGroup({
           </select>
         </Field>
         <Field label="不透明度" wide={70} nowrap>
-          <input
-            className="input"
-            style={{ width: 120, flex: "0 0 120px" }}
-            type="number"
+          <Slider
+            value={Number(cfg.BackgroundOpacity ?? 100)}
             min={0}
             max={100}
-            value={cfg.BackgroundOpacity ?? "100"}
-            onChange={(e) => set("BackgroundOpacity", e.target.value)}
+            suffix="%"
+            onChange={(v) => set("BackgroundOpacity", String(v))}
           />
-          <span className="hint small">%</span>
         </Field>
         <Field label="模糊" wide={70} nowrap>
-          <input
-            className="input"
-            style={{ width: 120, flex: "0 0 120px" }}
-            type="number"
+          <Slider
+            value={Number(cfg.BackgroundBlur ?? 0)}
             min={0}
             max={50}
-            value={cfg.BackgroundBlur ?? "0"}
-            onChange={(e) => set("BackgroundBlur", e.target.value)}
+            suffix="px"
+            onChange={(v) => set("BackgroundBlur", String(v))}
           />
-          <span className="hint small">px</span>
         </Field>
-        <Switch
+        <CheckBox
           checked={cfg.BackgroundColor === "1"}
           onChange={(v) => set("BackgroundColor", v ? "1" : "")}
           label="叠加彩色背景"
@@ -1014,26 +1016,23 @@ function UiGroup({
 
       <Card title="背景音乐">
         <Field label="音量" wide={70} nowrap>
-          <input
-            className="input"
-            style={{ width: 120, flex: "0 0 120px" }}
-            type="number"
+          <Slider
+            value={Number(cfg.MusicVolume ?? 50)}
             min={0}
             max={100}
-            value={cfg.MusicVolume ?? "50"}
-            onChange={(e) => set("MusicVolume", e.target.value)}
+            suffix="%"
+            onChange={(v) => set("MusicVolume", String(v))}
           />
-          <span className="hint small">%</span>
         </Field>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <Switch checked={cfg.MusicRandom === "1"} onChange={(v) => set("MusicRandom", v ? "1" : "")} label="随机播放" />
-          <Switch checked={cfg.MusicAuto === "1"} onChange={(v) => set("MusicAuto", v ? "1" : "")} label="打开启动器自动开始播放" />
-          <Switch
+          <CheckBox checked={cfg.MusicRandom === "1"} onChange={(v) => set("MusicRandom", v ? "1" : "")} label="随机播放" />
+          <CheckBox checked={cfg.MusicAuto === "1"} onChange={(v) => set("MusicAuto", v ? "1" : "")} label="打开启动器自动开始播放" />
+          <CheckBox
             checked={cfg.MusicStart === "1"}
             onChange={(v) => set("MusicStart", v ? "1" : "")}
             label="游戏启动后自动开始播放，游戏退出后自动暂停播放"
           />
-          <Switch
+          <CheckBox
             checked={cfg.MusicStop === "1"}
             onChange={(v) => set("MusicStop", v ? "1" : "")}
             label="游戏启动后自动暂停播放，游戏退出后自动开始播放"
@@ -1060,7 +1059,7 @@ function UiGroup({
             <option value="image">图片</option>
           </select>
         </Field>
-        <Switch
+        <CheckBox
           checked={cfg.LogoLeft === "1"}
           onChange={(v) => set("LogoLeft", v ? "1" : "")}
           label="标题栏居左"
@@ -1137,7 +1136,7 @@ function UiGroup({
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 6 }}>
           {HIDES.map((h) => (
-            <Switch
+            <CheckBox
               key={h.key}
               checked={cfg[h.key] === "1"}
               onChange={(v) => set(h.key, v ? "1" : "")}
@@ -1146,22 +1145,22 @@ function UiGroup({
           ))}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-          <Switch
+          <CheckBox
             checked={cfg.HideEmail === "1"}
             onChange={(v) => set("HideEmail", v ? "1" : "")}
             label="邮箱隐藏（隐藏第三方登录的账号邮箱显示，重启后生效）"
           />
-          <Switch
+          <CheckBox
             checked={cfg.HideVersionSelect === "1"}
             onChange={(v) => set("HideVersionSelect", v ? "1" : "")}
             label="隐藏启动按钮下方的版本选择与版本设置入口"
           />
-          <Switch
+          <CheckBox
             checked={cfg.HideModUpdate === "1"}
             onChange={(v) => set("HideModUpdate", v ? "1" : "")}
             label="禁止在 Mod 管理页面更新 Mod"
           />
-          <Switch
+          <CheckBox
             checked={cfg.HideFunctionHidden === "1"}
             onChange={(v) => set("HideFunctionHidden", v ? "1" : "")}
             label="仅隐藏本选项卡，设置的禁用内容依然有效"
@@ -1263,7 +1262,7 @@ function SystemGroup({
             onChange={(e) => set("DownloadSpeed", e.target.value)}
           />
         </Field>
-        <Switch
+        <CheckBox
           checked={cfg.VerifySSL !== "0"}
           onChange={(v) => set("VerifySSL", v ? "1" : "0")}
           label="在正版登录时验证 SSL 证书"
@@ -1347,27 +1346,27 @@ function SystemGroup({
       </Card>
 
       <Card title="辅助功能">
-        <Switch
+        <CheckBox
           checked={cfg.UpdateRelease === "1"}
           onChange={(v) => set("UpdateRelease", v ? "1" : "")}
           label="在 Minecraft 正式版更新时弹窗提示"
         />
-        <Switch
+        <CheckBox
           checked={cfg.UpdateSnapshot === "1"}
           onChange={(v) => set("UpdateSnapshot", v ? "1" : "")}
           label="在 Minecraft 测试版（快照、预发布版）更新时弹窗提示"
         />
-        <Switch
+        <CheckBox
           checked={cfg.UpdateRelease === "1"}
           onChange={(v) => set("UpdateRelease", v ? "1" : "")}
           label="正式版更新提示（在 Minecraft 正式版更新时弹窗提示）"
         />
-        <Switch
+        <CheckBox
           checked={cfg.UpdateSnapshot === "1"}
           onChange={(v) => set("UpdateSnapshot", v ? "1" : "")}
           label="测试版更新提示（在快照、预发布版更新时弹窗提示）"
         />
-        <Switch
+        <CheckBox
           checked={cfg.AutoChinese === "1"}
           onChange={(v) => set("AutoChinese", v ? "1" : "")}
           label="自动设置为中文"
@@ -1422,7 +1421,7 @@ function SystemGroup({
             <option value="en_US">English</option>
           </select>
         </Field>
-        <Switch
+        <CheckBox
           checked={cfg.AnonymousData === "1"}
           onChange={(v) => set("AnonymousData", v ? "1" : "")}
           label="匿名数据收集（下载失败、启动器出错、游戏崩溃时上报）"
@@ -1482,27 +1481,28 @@ function SystemGroup({
 
       <Card title="调试选项">
         <Field label="动画速度" wide={70} nowrap hint="越大动画越快，0 表示关闭动画">
-          <input
-            className="input"
-            style={{ width: 120, flex: "0 0 120px" }}
-            type="number"
+          <Slider
+            value={Number(cfg.DebugAnim ?? 1)}
             min={0}
             max={10}
-            value={cfg.DebugAnim ?? "1"}
-            onChange={(e) => set("DebugAnim", e.target.value)}
+            suffix="×"
+            onChange={(v) => {
+              set("DebugAnim", String(v));
+              window.dispatchEvent(new CustomEvent("anim-speed-changed", { detail: String(v) }));
+            }}
           />
         </Field>
-        <Switch
+        <CheckBox
           checked={cfg.DebugSkipCopy === "1"}
           onChange={(v) => set("DebugSkipCopy", v ? "1" : "")}
           label="禁止在下载时从其他文件夹复制文件"
         />
-        <Switch
+        <CheckBox
           checked={cfg.DebugMode === "1"}
           onChange={(v) => set("DebugMode", v ? "1" : "")}
           label="调试模式（显示调试信息与更多错误信息）"
         />
-        <Switch
+        <CheckBox
           checked={cfg.DebugDelay === "1"}
           onChange={(v) => set("DebugDelay", v ? "1" : "")}
           label="添加延迟（在各个环节添加随机延迟以测试功能）"

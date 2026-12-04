@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SettingsService, WinService } from "../bindings/slatcl-go";
 import { applyTheme, DEFAULT_THEME } from "./theme";
 import DownloadPage from "./pages/DownloadPage";
@@ -111,6 +111,25 @@ export default function App() {
   const [pill, setPill] = useState({ left: 0, width: 0, ready: false });
   // 读完配置前不要回写，否则会用默认值把上次的页面覆盖掉
   const hydrated = useRef(false);
+  // 页面切换方向：1=向右推进，-1=向左返回，0=无方向
+  const [pageDir, setPageDir] = useState(0);
+  // 动画速度（对应 PCL2 的 ModAnimation.AniSpeed），0=关闭动画
+  const [animSpeed, setAnimSpeed] = useState(1);
+
+  /**
+   * 切页并记录方向，交给页面动画决定推入方向。
+   * 对应 PCL2 MyPageRight 的左右分栏：向前是右侧页进场，向后是回退。
+   */
+  const goto = useCallback((next: TabId) => {
+    setCurrent((prev) => {
+      if (prev === next) return prev;
+      const order: TabId[] = ["launch", "download", "link", "setup", "more", "server", "plugin"];
+      const a = order.indexOf(prev);
+      const b = order.indexOf(next);
+      setPageDir(b > a ? 1 : -1);
+      return next;
+    });
+  }, []);
 
   // 主题与上次停留的页面都存在 Settings.json，重开程序接着上次的样子
   useEffect(() => {
@@ -123,6 +142,11 @@ export default function App() {
         }
         // 主题配色：读 ThemeColor；兼容旧的 grass/无配置，默认龙猫蓝
         if (a.ThemeColor) setThemeColor(a.ThemeColor);
+        // 动画速度：对应 PCL2 的 AniSpeed，0=关闭动画
+        if (a.DebugAnim !== undefined && a.DebugAnim !== "") {
+          const sp = Number(a.DebugAnim);
+          if (!Number.isNaN(sp)) setAnimSpeed(Math.max(0, Math.min(10, sp)));
+        }
         if (a.LastTab && TABS.some((t) => t.id === a.LastTab)) setCurrent(a.LastTab as TabId);
         if (a.LastTool && TOOLS.some((t) => t.id === a.LastTool)) setTool(a.LastTool);
       })
@@ -138,6 +162,18 @@ export default function App() {
     if (winRef.current) applyTheme(winRef.current, themeColor || DEFAULT_THEME, theme === "dark");
   }, [theme, themeColor]);
 
+  // 动画速度：对齐 PCL2 的 ModAnimation.AniSpeed。
+  // 0 表示关闭全部动画，1 为标准速度，越大越快。倍率写进 --anim-speed，
+  // 由 CSS 里的 animation-duration: calc(...) 统一消费。
+  useLayoutEffect(() => {
+    const el = winRef.current;
+    if (!el) return;
+    const speed = Math.max(0, Math.min(10, animSpeed));
+    el.style.setProperty("--anim-speed", String(speed));
+    el.style.setProperty("--anim-off", speed === 0 ? "1ms" : "0ms");
+    el.classList.toggle("anim-off", speed === 0);
+  }, [animSpeed]);
+
   // 设置页切换主题后派发事件，这里即时跟随（不必重开程序）
   useEffect(() => {
     const onChange = (ev: Event) => {
@@ -146,6 +182,16 @@ export default function App() {
     };
     window.addEventListener("theme-color-changed", onChange);
     return () => window.removeEventListener("theme-color-changed", onChange);
+  }, []);
+
+  // 动画速度改动即时生效（与主题同理）
+  useEffect(() => {
+    const onSpeed = (ev: Event) => {
+      const v = Number((ev as CustomEvent<string>).detail);
+      if (!Number.isNaN(v)) setAnimSpeed(v);
+    };
+    window.addEventListener("anim-speed-changed", onSpeed);
+    return () => window.removeEventListener("anim-speed-changed", onSpeed);
   }, []);
 
   useEffect(() => {
@@ -252,7 +298,7 @@ export default function App() {
     <>
       {tool === "home" && (
         <MoreHomePage
-          onTab={(t: MainTab) => setCurrent(t)}
+          onTab={(t: MainTab) => goto(t)}
           onTool={(id: string) => {
             if (id === "lab") setLabTool("gradient");
             setTool(id);
@@ -279,11 +325,11 @@ export default function App() {
         return (
           <LaunchPage
             launchTick={0}
-            onOpenDownload={() => setCurrent("download")}
-            onOpenSetup={() => setCurrent("setup")}
+            onOpenDownload={() => goto("download")}
+            onOpenSetup={() => goto("setup")}
             onOpenTool={(id) => {
               if (id === "lab") setLabTool("gradient");
-              setCurrent("more");
+              goto("more");
               setTool(id);
             }}
           />
@@ -291,7 +337,7 @@ export default function App() {
       case "download":
         return <DownloadPage />;
       case "link":
-        return <LinkPage onOpenServer={() => setCurrent("server")} />;
+        return <LinkPage onOpenServer={() => goto("server")} />;
       case "server":
         return <ServerPage />;
       case "plugin":
@@ -316,7 +362,7 @@ export default function App() {
             <div
               className="brand"
               title="SLATCL"
-              onClick={() => setCurrent("launch")}
+              onClick={() => goto("launch")}
               role="button"
               tabIndex={0}
             >
@@ -339,7 +385,7 @@ export default function App() {
                   role="tab"
                   aria-selected={current === t.id}
                   className={"tab" + (current === t.id ? " active" : "")}
-                  onClick={() => setCurrent(t.id)}
+                  onClick={() => goto(t.id)}
                   title={t.label}
                 >
                   <Icon tab={t} />
@@ -386,7 +432,13 @@ export default function App() {
           </div>
 
           <div className="body">
-            <div className="body-inner page-anim" key={`${current}-${tool}-${labTool}`}>
+            <div
+              className={
+                "body-inner page-anim" +
+                (pageDir > 0 ? " dir-fwd" : pageDir < 0 ? " dir-back" : "")
+              }
+              key={`${current}-${tool}-${labTool}`}
+            >
               <Boundary>{page}</Boundary>
             </div>
           </div>

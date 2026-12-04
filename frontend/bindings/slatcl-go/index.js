@@ -12,6 +12,7 @@ import * as LauncherService from "./launcherservice.js";
 import * as LinkService from "./linkservice.js";
 import * as MotdService from "./motdservice.js";
 import * as Pcl3Service from "./pcl3service.js";
+import * as PluginService from "./pluginservice.js";
 import * as ResourceService from "./resourceservice.js";
 import * as SecurityService from "./securityservice.js";
 import * as SeedMapService from "./seedmapservice.js";
@@ -32,6 +33,7 @@ export {
     LinkService,
     MotdService,
     Pcl3Service,
+    PluginService,
     ResourceService,
     SecurityService,
     SeedMapService,

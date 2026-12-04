@@ -25,6 +25,33 @@ export function AcceptEULA(name) {
 }
 
 /**
+ * CoreBuilds 列出某核心在某游戏版本下的可下载构建。
+ * 
+ * 对应 net 版「下载核心」第 3 步：选一个游戏版本。
+ * @param {string} core
+ * @param {string} mcVersion
+ * @returns {$CancellablePromise<server$0.CoreFile[]>}
+ */
+export function CoreBuilds(core, mcVersion) {
+    return $Call.ByID(1216770404, core, mcVersion).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType1($result);
+    }));
+}
+
+/**
+ * Cores 列出 FastMirror 上的全部服务端核心，按类别与推荐排序。
+ * 
+ * 对应 net 版「下载核心」第 1 步：先按类别（插件服/模组服/原版/基岩版/代理端）
+ * 列出可选核心，未支持的类别灰显。
+ * @returns {$CancellablePromise<server$0.CoreOption[]>}
+ */
+export function Cores() {
+    return $Call.ByID(791133302).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
  * Create 新建一个服务端。
  * @param {string} name
  * @param {string} kind
@@ -33,7 +60,24 @@ export function AcceptEULA(name) {
  */
 export function Create(name, kind, mcVersion) {
     return $Call.ByID(2028729850, name, kind, mcVersion).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType5($result);
+    }));
+}
+
+/**
+ * CreateFromCore 按核心与构建创建一个服务端实例。
+ * 
+ * 对应 net 版「确认信息并创建」：下载核心 jar、写好 eula 与基础配置。
+ * 下载过程通过 srv:progress 事件汇报进度。
+ * @param {string} name
+ * @param {string} core
+ * @param {string} mcVersion
+ * @param {string} build
+ * @returns {$CancellablePromise<server$0.Info | null>}
+ */
+export function CreateFromCore(name, core, mcVersion, build) {
+    return $Call.ByID(3050758913, name, core, mcVersion, build).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType5($result);
     }));
 }
 
@@ -55,7 +99,7 @@ export function DeletePlugin(path) {
  */
 export function InstallPlugin(name, projectID, gameVer) {
     return $Call.ByID(1522787738, name, projectID, gameVer).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType6($result);
     }));
 }
 
@@ -65,7 +109,7 @@ export function InstallPlugin(name, projectID, gameVer) {
  */
 export function List() {
     return $Call.ByID(2123647082).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType7($result);
     }));
 }
 
@@ -75,7 +119,7 @@ export function List() {
  */
 export function Logs() {
     return $Call.ByID(3825520965).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType6($result);
     }));
 }
 
@@ -94,7 +138,7 @@ export function OpenFolder(name) {
  */
 export function PaperVersions() {
     return $Call.ByID(3051360061).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType6($result);
     }));
 }
 
@@ -105,7 +149,7 @@ export function PaperVersions() {
  */
 export function Plugins(name) {
     return $Call.ByID(801839598, name).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType9($result);
     }));
 }
 
@@ -116,7 +160,7 @@ export function Plugins(name) {
  */
 export function Props(name) {
     return $Call.ByID(1118029492, name).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType6($result);
+        return $$createType10($result);
     }));
 }
 
@@ -162,7 +206,7 @@ export function Send(cmd) {
  */
 export function SortedPlugins(name) {
     return $Call.ByID(1078045413, name).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType9($result);
     }));
 }
 
@@ -194,10 +238,14 @@ export function TogglePlugin(path) {
 }
 
 // Private type creation functions
-const $$createType0 = server$0.Info.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = $Create.Array($$createType0);
-const $$createType4 = server$0.Plugin.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = $Create.Map($Create.Any, $Create.Any);
+const $$createType0 = server$0.CoreFile.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = server$0.CoreOption.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = server$0.Info.createFrom;
+const $$createType5 = $Create.Nullable($$createType4);
+const $$createType6 = $Create.Array($Create.Any);
+const $$createType7 = $Create.Array($$createType4);
+const $$createType8 = server$0.Plugin.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = $Create.Map($Create.Any, $Create.Any);

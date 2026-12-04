@@ -1,22 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Events } from "@wailsio/runtime";
 import { ServerService } from "../../bindings/slatcl-go";
-import {
-  Btn,
-  Card,
-  Empty,
-  Field,
-  Ico,
-  Modal,
-  Progress,
-  Spinner,
-  Switch,
-  fmtBytes,
-  fmtTime,
-  onEnter,
-  toast,
-  useAsync,
-} from "../ui";
+import { Btn, Card, CheckBox, Empty, Field, Ico, Modal, Progress, Spinner, fmtBytes, fmtTime, onEnter, toast, useAsync } from "../ui";
+import CoreWizard from "./CoreWizard";
 
 interface SrvInfo {
   name: string;
@@ -135,7 +121,7 @@ export default function ServerPage() {
             <ServerDetail key={current.name} info={current} onChanged={reload} />
           ))}
 
-        {sub === "download" && <CoreDownloadTab />}
+        {sub === "download" && <CoreDownloadTab onDone={reload} />}
         {sub === "console" && <ConsoleTab server={current} />}
         {sub === "status" && <StatusTab server={current} onRefresh={reload} />}
         {sub === "templates" && <TemplatesTab onPick={(n) => { setCreateOpen(true); }} />}
@@ -158,79 +144,9 @@ export default function ServerPage() {
 /*  下载核心                                                            */
 /* ------------------------------------------------------------------ */
 
-function CoreDownloadTab() {
-  const [versions, setVersions] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [picked, setPicked] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const list = (await ServerService.PaperVersions()) as unknown as string[];
-      setVersions(list ?? []);
-    } catch (e) {
-      toast(String(e), "err");
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  return (
-    <div className="page-stack">
-      <div className="page-head row">
-        <div className="page-head-text">
-          <div className="page-title">下载核心</div>
-          <div className="page-note">Paper 系列服务端核心，支持插件。</div>
-        </div>
-        <div className="grow" />
-        <Btn small icon={<Ico name="refresh" />} onClick={load}>
-          刷新
-        </Btn>
-      </div>
-
-      <Card title="选择核心版本">
-        {versions.length === 0 ? (
-          <Empty compact title="没有取到版本列表" desc="检查网络后点刷新重试。" />
-        ) : (
-          <>
-            <div className="applist">
-              {versions.slice(0, 80).map((v) => (
-                <div className={"applist-row" + (picked === v ? " selected" : "")} key={v}>
-                  <span
-                    className={"mod-check" + (picked === v ? " on" : "")}
-                    onClick={() => setPicked(v)}
-                  />
-                  <div className="applist-main">
-                    <div className="applist-name">{v}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="row gap8" style={{ marginTop: 12 }}>
-              <Btn
-                variant="primary"
-                disabled={!picked || busy}
-                onClick={async () => {
-                  setBusy(true);
-                  try {
-                    await ServerService.Create(picked, "paper", "");
-                    toast("核心已下载并创建服务端", "ok");
-                  } catch (e) {
-                    toast(String(e), "err");
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                {busy ? "下载中…" : "下载并创建"}
-              </Btn>
-            </div>
-          </>
-        )}
-      </Card>
-    </div>
-  );
+function CoreDownloadTab({ onDone }: { onDone: () => void }) {
+  // 对齐 net 版 PageServerMain 的六步开服向导
+  return <CoreWizard onDone={onDone} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -582,7 +498,7 @@ function ServerDetail({ info, onChanged }: { info: SrvInfo; onChanged: () => voi
               />
             </Field>
             <Field label="正版验证" nowrap>
-              <Switch
+              <CheckBox
                 checked={(props["online-mode"] ?? "false") === "true"}
                 onChange={(v) => set("online-mode", v ? "true" : "false")}
                 label={(props["online-mode"] ?? "false") === "true" ? "只允许正版" : "允许离线账号"}

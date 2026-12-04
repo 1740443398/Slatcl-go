@@ -158,6 +158,154 @@ export function Switch({
   );
 }
 
+/**
+ * CheckBox —— 对齐 PCL2 的 MyCheckBox（方框 + 勾选标记）。
+ *
+ * 原版动效：边框 150ms 收缩，勾选标记 300ms 回弹、延迟 105ms（EaseOutBack）。
+ */
+export function CheckBox({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label?: ReactNode;
+  disabled?: boolean;
+}) {
+  return (
+    <label className={"check-box" + (checked ? " on" : "") + (disabled ? " dis" : "")}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span className="check-ring">
+        <svg className="check-tick" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 8.5 6.2 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      {label != null && <span className="check-label">{label}</span>}
+    </label>
+  );
+}
+
+/**
+ * RadioBox —— 对齐 PCL2 的 MyRadioBox（圆形边框 + 圆点）。
+ *
+ * 原版动效：边框 150ms 收缩→8→回弹（300ms / 延迟 90ms），圆点 390ms 回弹出现。
+ */
+export function RadioBox({
+  checked,
+  onChange,
+  label,
+  name,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label?: ReactNode;
+  name?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <label className={"radio-box" + (checked ? " on" : "") + (disabled ? " dis" : "")}>
+      <input
+        type="radio"
+        name={name}
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span className="radio-ring">
+        <span className="radio-dot" />
+      </span>
+      {label != null && <span className="radio-label">{label}</span>}
+    </label>
+  );
+}
+
+/**
+ * Slider —— 对齐 PCL2 的 MySlider。
+ *
+ * 原版规格（MySlider.xaml）：16px 高、4px 轨道、10px 圆形滑块，
+ * 拖动时在滑块上方弹出数值气泡（Popup Animation=Fade）。
+ */
+export function Slider({
+  value,
+  min = 0,
+  max = 100,
+  step = 1,
+  onChange,
+  suffix = "",
+  tip,
+}: {
+  value: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  onChange: (v: number) => void;
+  suffix?: string;
+  tip?: ReactNode;
+}) {
+  const [drag, setDrag] = useState(false);
+  const [hover, setHover] = useState(false);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
+
+  const pick = (clientX: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (clientX - r.left) / Math.max(1, r.width)));
+    const raw = min + ratio * (max - min);
+    const snapped = Math.round(raw / step) * step;
+    onChange(Math.min(max, Math.max(min, snapped)));
+  };
+
+  const showTip = drag || hover;
+
+  return (
+    <div className="slider-wrap">
+      <div
+        ref={trackRef}
+        className={"slider" + (drag ? " dragging" : "")}
+        onMouseDown={(e) => {
+          setDrag(true);
+          pick(e.clientX);
+        }}
+        onMouseMove={(e) => {
+          if (drag) pick(e.clientX);
+        }}
+        onMouseUp={() => setDrag(false)}
+        onMouseLeave={() => {
+          setDrag(false);
+          setHover(false);
+        }}
+        onMouseEnter={() => setHover(true)}
+        role="slider"
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        tabIndex={0}
+      >
+        <div className="slider-track" />
+        <div className="slider-fill" style={{ width: `${pct}%` }} />
+        <div className="slider-dot" style={{ left: `${pct}%` }} />
+      </div>
+      {showTip && (
+        <div className="slider-tip" style={{ left: `${pct}%` }}>
+          {value}
+          {suffix}
+        </div>
+      )}
+      {tip != null && <span className="hint small slider-hint">{tip}</span>}
+    </div>
+  );
+}
+
 export function Progress({
   value,
   total,

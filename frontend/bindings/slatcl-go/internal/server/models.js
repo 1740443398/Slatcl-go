@@ -7,6 +7,207 @@
 import { Create as $Create } from "@wailsio/runtime";
 
 /**
+ * CoreFile 是某个核心在某游戏版本下的一个可下载构建。
+ */
+export class CoreFile {
+    /**
+     * Creates a new CoreFile instance.
+     * @param {Partial<CoreFile>} [$$source = {}] - The source object to create the CoreFile.
+     */
+    constructor($$source = {}) {
+        if (!("coreName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["coreName"] = "";
+        }
+        if (!("mcVersion" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["mcVersion"] = "";
+        }
+        if (!("build" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["build"] = "";
+        }
+        if (!("url" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["url"] = "";
+        }
+        if (!("sha1" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["sha1"] = "";
+        }
+        if (!("updateTime" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["updateTime"] = "";
+        }
+        if (!("size" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["size"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CoreFile instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {CoreFile}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new CoreFile(/** @type {Partial<CoreFile>} */($$parsedSource));
+    }
+}
+
+/**
+ * CoreKind 是服务端核心类别，与 FastMirror 的 tag 对应。
+ * @readonly
+ * @enum {number}
+ */
+export const CoreKind = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: 0,
+
+    /**
+     * CoreVanilla 是原版服务端。
+     */
+    CoreVanilla: 0,
+
+    /**
+     * CorePlugin 是插件服（Bukkit/Paper 系）。
+     */
+    CorePlugin: 1,
+
+    /**
+     * CoreModded 是模组服（Forge/Fabric 系）。
+     */
+    CoreModded: 2,
+
+    /**
+     * CoreBedrock 是基岩版服务端（Nukkit/PocketMine）。
+     */
+    CoreBedrock: 3,
+
+    /**
+     * CoreProxy 是代理端（BungeeCord/Velocity）。
+     */
+    CoreProxy: 4,
+};
+
+/**
+ * CoreOption 是一个服务端核心。
+ */
+export class CoreOption {
+    /**
+     * Creates a new CoreOption instance.
+     * @param {Partial<CoreOption>} [$$source = {}] - The source object to create the CoreOption.
+     */
+    constructor($$source = {}) {
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("kind" in $$source)) {
+            /**
+             * @member
+             * @type {CoreKind}
+             */
+            this["kind"] = CoreKind.$zero;
+        }
+        if (!("kindText" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["kindText"] = "";
+        }
+        if (!("ability" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["ability"] = "";
+        }
+        if (!("rawTag" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["rawTag"] = "";
+        }
+        if (!("description" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["description"] = "";
+        }
+        if (!("homepage" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["homepage"] = "";
+        }
+        if (!("versions" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["versions"] = [];
+        }
+        if (!("recommend" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["recommend"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CoreOption instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {CoreOption}
+     */
+    static createFrom($$source = {}) {
+        const $$createField7_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("versions" in $$parsedSource) {
+            $$parsedSource["versions"] = $$createField7_0($$parsedSource["versions"]);
+        }
+        return new CoreOption(/** @type {Partial<CoreOption>} */($$parsedSource));
+    }
+}
+
+/**
  * Info 是一个服务端实例。
  */
 export class Info {
@@ -179,3 +380,6 @@ export class Plugin {
         return new Plugin(/** @type {Partial<Plugin>} */($$parsedSource));
     }
 }
+
+// Private type creation functions
+const $$createType0 = $Create.Array($Create.Any);

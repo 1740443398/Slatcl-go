@@ -1,22 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LaunchService, ResourceService, SettingsService } from "../../bindings/slatcl-go";
-import {
-  Btn,
-  Card,
-  Empty,
-  Field,
-  Ico,
-  Modal,
-  Spinner,
-  Switch,
-  fmtBytes,
-  fmtTime,
-  onEnter,
-  toast,
-  useAsync,
-  useDebounced,
-  useSelection,
-} from "../ui";
+import { Btn, Card, CheckBox, Empty, Field, Ico, Modal, Spinner, fmtBytes, fmtTime, onEnter, toast, useAsync, useDebounced, useSelection } from "../ui";
 
 type Tab =
   | "saves"
@@ -702,7 +686,7 @@ function SchematicTab() {
           extra={
             view ? (
               <>
-                <Switch checked={spin} onChange={setSpin} label="自动旋转" />
+                <CheckBox checked={spin} onChange={setSpin} label="自动旋转" />
                 <Btn small variant="ghost" onClick={() => ResourceService.Reveal(view.path)}>
                   定位文件
                 </Btn>

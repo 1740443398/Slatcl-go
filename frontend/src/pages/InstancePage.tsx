@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { InstanceService, LaunchService, ResourceService } from "../../bindings/slatcl-go";
 import type { Meta } from "../../bindings/slatcl-go/internal/minecraft/models";
-import { Btn, Card, Empty, Field, Ico, Modal, Segmented, Spinner, Switch, toast } from "../ui";
+import { Btn, Card, CheckBox, Empty, Field, Ico, Modal, Segmented, Spinner, toast } from "../ui";
 
 /* ---------------------------------------------------------------------------
    版本管理：对应 net 版 PageInstance 体系。
@@ -529,24 +529,24 @@ function SetupTab({ version }: { version: string }) {
           </select>
         </Field>
         <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
-          <Switch checked={!!st.waitPreRun} onChange={(v) => set({ waitPreRun: v })} label="等待命令执行完成后再继续启动" />
-          <Switch
+          <CheckBox checked={!!st.waitPreRun} onChange={(v) => set({ waitPreRun: v })} label="等待命令执行完成后再继续启动" />
+          <CheckBox
             checked={!!st.disableModUpdate}
             onChange={(v) => set({ disableModUpdate: v })}
             label="禁止为此版本更新 Mod"
           />
-          <Switch
+          <CheckBox
             checked={!!st.disableAssets}
             onChange={(v) => set({ disableAssets: v })}
             label="完全不更改 assets，不校验 libraries 与主 jar"
           />
-          <Switch checked={!!st.disableJLW} onChange={(v) => set({ disableJLW: v })} label="禁用 Java Launch Wrapper" />
-          <Switch
+          <CheckBox checked={!!st.disableJLW} onChange={(v) => set({ disableJLW: v })} label="禁用 Java Launch Wrapper" />
+          <CheckBox
             checked={!!st.disableUnsafe}
             onChange={(v) => set({ disableUnsafe: v })}
             label="禁用 LWJGL Unsafe Agent"
           />
-          <Switch checked={!!st.customSkin} onChange={(v) => set({ customSkin: v })} label="启用自定义皮肤（全版本）" />
+          <CheckBox checked={!!st.customSkin} onChange={(v) => set({ customSkin: v })} label="启用自定义皮肤（全版本）" />
         </div>
       </Card>
 
@@ -749,9 +749,9 @@ function ModTab({ version }: { version: string }) {
             action={<Btn onClick={openMods}>打开 Mod 文件夹</Btn>}
           />
         ) : (
-          <div className="applist">
-            {shown.map((m) => (
-              <div className={"applist-row" + (sel.has(m.path) ? " selected" : "")} key={m.path}>
+          <div className="applist stack-in">
+            {shown.map((m, mi) => (
+              <div className={"applist-row" + (sel.has(m.path) ? " selected" : "")} key={m.path} style={{ ["--i" as string]: mi }}>
                 <span
                   className={"mod-check" + (sel.has(m.path) ? " on" : "")}
                   onClick={() => toggleSel(m.path)}
@@ -932,20 +932,20 @@ function ExportTab({ version }: { version: string }) {
         </Field>
         <div className="section-head" style={{ marginTop: 14 }}>包含内容</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 6 }}>
-          <Switch checked={opts.basic} onChange={(v) => setOpts({ ...opts, basic: v })} label="基础文件（config / defaultconfigs / scripts）" />
-          <Switch checked={opts.options} onChange={(v) => setOpts({ ...opts, options: v })} label="设置文件（options.txt 等）" />
-          <Switch checked={opts.mods} onChange={(v) => setOpts({ ...opts, mods: v })} label="Mod" />
-          <Switch checked={opts.resourcePacks} onChange={(v) => setOpts({ ...opts, resourcePacks: v })} label="资源包" />
-          <Switch checked={opts.shaderPacks} onChange={(v) => setOpts({ ...opts, shaderPacks: v })} label="光影包" />
-          <Switch
+          <CheckBox checked={opts.basic} onChange={(v) => setOpts({ ...opts, basic: v })} label="基础文件（config / defaultconfigs / scripts）" />
+          <CheckBox checked={opts.options} onChange={(v) => setOpts({ ...opts, options: v })} label="设置文件（options.txt 等）" />
+          <CheckBox checked={opts.mods} onChange={(v) => setOpts({ ...opts, mods: v })} label="Mod" />
+          <CheckBox checked={opts.resourcePacks} onChange={(v) => setOpts({ ...opts, resourcePacks: v })} label="资源包" />
+          <CheckBox checked={opts.shaderPacks} onChange={(v) => setOpts({ ...opts, shaderPacks: v })} label="光影包" />
+          <CheckBox
             checked={opts.shaderPackSettings}
             onChange={(v) => setOpts({ ...opts, shaderPackSettings: v })}
             label="光影包设置"
           />
-          <Switch checked={opts.saves} onChange={(v) => setOpts({ ...opts, saves: v })} label="存档" />
-          <Switch checked={opts.java} onChange={(v) => setOpts({ ...opts, java: v })} label="Java 运行时" />
-          <Switch checked={opts.pcl} onChange={(v) => setOpts({ ...opts, pcl: v })} label="PCL 配置" />
-          <Switch checked={opts.pclCustom} onChange={(v) => setOpts({ ...opts, pclCustom: v })} label="PCL 自定义文件" />
+          <CheckBox checked={opts.saves} onChange={(v) => setOpts({ ...opts, saves: v })} label="存档" />
+          <CheckBox checked={opts.java} onChange={(v) => setOpts({ ...opts, java: v })} label="Java 运行时" />
+          <CheckBox checked={opts.pcl} onChange={(v) => setOpts({ ...opts, pcl: v })} label="PCL 配置" />
+          <CheckBox checked={opts.pclCustom} onChange={(v) => setOpts({ ...opts, pclCustom: v })} label="PCL 自定义文件" />
         </div>
 
         <div className="section-head" style={{ marginTop: 16 }}>高级选项</div>
@@ -953,12 +953,12 @@ function ExportTab({ version }: { version: string }) {
           建议仅在无法稳定连接 CurseForge 或 Modrinth 时才打包资源文件。请不要公开发布含资源文件的整合包，这会违反部分 Mod 的使用协议。
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
-          <Switch
+          <CheckBox
             checked={opts.include}
             onChange={(v) => setOpts({ ...opts, include: v })}
             label="打包资源文件，以避免在导入时下载"
           />
-          <Switch
+          <CheckBox
             checked={opts.modrinth}
             onChange={(v) => setOpts({ ...opts, modrinth: v })}
             label="仅从 Modrinth 下载资源文件"

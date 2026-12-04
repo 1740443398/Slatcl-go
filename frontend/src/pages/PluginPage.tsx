@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { DownloadService, ServerService } from "../../bindings/slatcl-go";
+import { PclPluginCreate, PclPluginInstalled } from "./PclPluginTabs";
 import {
   Btn,
   Card,
@@ -49,6 +50,19 @@ const PLG_SUBS: { id: PlgSub; label: string; icon: string }[] = [
   { id: "doc", label: "开发文档", icon: "plg_doc" },
 ];
 
+/**
+ * PCL 插件生态：启动器自身的插件（对应 net 版 PagePluginHost）。
+ *
+ * 与服务端插件是两套东西 —— 服务端插件是 Minecraft 的 jar，
+ * 这里管的是启动器插件：独立目录 + plugin.json 清单 + main.xaml 界面。
+ */
+type PclPlgSub = "pcl-installed" | "pcl-create";
+
+const PCL_PLG_SUBS: { id: PclPlgSub; label: string; icon: string }[] = [
+  { id: "pcl-installed", label: "启动器插件", icon: "plg_installed" },
+  { id: "pcl-create", label: "新建插件", icon: "plg_create" },
+];
+
 export default function PluginPage() {
   const { data } = useAsync<SrvInfo[]>(
     () => ServerService.List() as unknown as Promise<SrvInfo[]>,
@@ -57,6 +71,7 @@ export default function PluginPage() {
   const servers = useMemo(() => data ?? [], [data]);
   const [sel, setSel] = useState("");
   const [sub, setSub] = useState<PlgSub>("installed");
+  const [pclSub, setPclSub] = useState<PclPlgSub | null>(null);
 
   useEffect(() => {
     if (!sel && servers.length > 0) setSel(servers[0].name);
@@ -71,15 +86,33 @@ export default function PluginPage() {
         {PLG_SUBS.map((s) => (
           <div
             key={s.id}
-            className={"li nav-item" + (sub === s.id ? " active" : "")}
-            onClick={() => setSub(s.id)}
+            className={"li nav-item" + (sub === s.id && pclSub === null ? " active" : "")}
+            onClick={() => {
+              setSub(s.id);
+              setPclSub(null);
+            }}
           >
             <Ico name={s.icon} size={14} />
             <span className="nav-item-text">{s.label}</span>
           </div>
         ))}
 
-        {sub === "installed" && (
+        {/* PCL 插件生态：启动器自身的插件，与服务端插件是两套东西 */}
+        <div className="group-title" style={{ marginTop: 10 }}>
+          启动器插件
+        </div>
+        {PCL_PLG_SUBS.map((s) => (
+          <div
+            key={s.id}
+            className={"li nav-item" + (pclSub === s.id ? " active" : "")}
+            onClick={() => setPclSub(s.id)}
+          >
+            <Ico name={s.icon} size={14} />
+            <span className="nav-item-text">{s.label}</span>
+          </div>
+        ))}
+
+        {sub === "installed" && pclSub === null && (
           <>
             <div className="group-title" style={{ marginTop: 10 }}>
               服务端
@@ -109,15 +142,25 @@ export default function PluginPage() {
       </aside>
 
       <div className="page-main">
-        {sub === "installed" &&
-          (!sel ? (
+        {pclSub !== null ? (
+          pclSub === "pcl-installed" ? (
+            <PclPluginInstalled />
+          ) : (
+            <PclPluginCreate onDone={() => setPclSub("pcl-installed")} />
+          )
+        ) : sub === "installed" ? (
+          !sel ? (
             <Empty title="还没有服务端" desc="插件依附于服务端，请先在「开服」里创建一个" />
           ) : (
             <PluginBody key={sel} server={sel} />
-          ))}
-        {sub === "create" && <PluginCreateTab />}
-        {sub === "store" && <PluginStoreTab server={sel} onInstalled={() => setSub("installed")} />}
-        {sub === "doc" && <PluginDocTab />}
+          )
+        ) : sub === "create" ? (
+          <PluginCreateTab />
+        ) : sub === "store" ? (
+          <PluginStoreTab server={sel} onInstalled={() => setSub("installed")} />
+        ) : sub === "doc" ? (
+          <PluginDocTab />
+        ) : null}
       </div>
     </div>
   );

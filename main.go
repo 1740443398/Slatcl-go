@@ -38,6 +38,7 @@ func main() {
 	serverSvc := &ServerService{store: store}
 	linkSvc := &LinkService{}
 	instanceSvc := &InstanceService{store: store}
+	pluginSvc := &PluginService{}
 
 	app := application.New(application.Options{
 		Name:        "SLATCL",
@@ -62,6 +63,7 @@ func main() {
 			application.NewService(&SecurityService{}),
 			application.NewService(&CommunityService{}),
 			application.NewService(instanceSvc),
+			application.NewService(pluginSvc),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -83,6 +85,7 @@ func main() {
 	accountSvc.app = app
 	toolboxSvc.app = app
 	serverSvc.app = app
+	pluginSvc.app = app
 	linkSvc.app = app
 
 	// 尺寸比 PCL 原版放大了：现在左侧导航 + 内容区 + 详情三栏同时在场，

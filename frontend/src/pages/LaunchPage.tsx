@@ -8,7 +8,7 @@ import type {
   LaunchOptions,
   Meta,
 } from "../../bindings/slatcl-go/internal/minecraft/models";
-import { Btn, Card, Empty, Field, Ico, Modal, Segmented, Switch, toast } from "../ui";
+import { Btn, Card, CheckBox, Empty, Field, Ico, Modal, Segmented, toast } from "../ui";
 
 /* ---------------------------------------------------------------------------
    启动页：左边版本列表，右边启动设置与日志。
@@ -1056,7 +1056,7 @@ export default function LaunchPage({
               spellCheck={false}
               onChange={(e) => setHeight(e.target.value)}
             />
-            <Switch checked={fullscreen} onChange={setFullscreen} label="全屏" />
+            <CheckBox checked={fullscreen} onChange={setFullscreen} label="全屏" />
           </Field>
 
           <div className="launch-acts">

@@ -6058,3 +6058,983 @@ input.home-account-sel::placeholder {
   cursor: pointer;
 }
 .home-left .home-verlink:hover { text-decoration: underline; }
+
+/* ============================================================
+   PCL2 动效引擎（对齐 ModAnimation.cs 的 Fluent 缓动与时长）
+   ============================================================ */
+
+/* ---- 缓动曲线变量 ---- */
+:root {
+  --ease-linear: linear;
+  --ease-in: cubic-bezier(0.333, 0, 0.667, 1);
+  --ease-in-weak: cubic-bezier(0.25, 0, 0.5, 1);
+  --ease-out: cubic-bezier(0.333, 0, 0.667, 1);
+  --ease-out-weak: cubic-bezier(0.25, 0, 0.5, 1);
+  --ease-out-strong: cubic-bezier(0.2, 0, 0.4, 1);
+  --ease-out-extra: cubic-bezier(0.15, 0, 0.3, 1);
+  --ease-inout: cubic-bezier(0.45, 0, 0.55, 1);
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-back-weak: cubic-bezier(0.3, 1.4, 0.6, 1);
+
+  --ani-page-in: 100ms;
+  --ani-page-move: 250ms;
+  --ani-page-back: 350ms;
+  --ani-page-out: 70ms;
+  --ani-stagger: 25ms;
+}
+
+/* ---- 页面切换：入场（对应 MyPageRight.TriggerEnterAnimation） ----
+   opacity 0→1 / 100ms / EaseOutFluent(Weak)
+   translateY -16 → 5 → 11 → 0 / 250ms + 350ms / EaseOutBack
+   translateX 10→0 / 350ms（滚动区）
+------------------------------------------ */
+.page-anim {
+  animation:
+    pageFadeIn var(--ani-page-in) var(--ease-out-weak) both,
+    pageSlideIn var(--ani-page-move) var(--ease-out) both,
+    pageSettle var(--ani-page-back) var(--ease-back) both;
+  transform-origin: 50% 0;
+}
+
+@keyframes pageFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 第一段：从 -16px 抬到 5px */
+@keyframes pageSlideIn {
+  from { transform: translateY(-16px); }
+  to { transform: translateY(5px); }
+}
+
+/* 第二段：越过终点后回弹到 0 */
+@keyframes pageSettle {
+  0% { transform: translateY(11px); }
+  60% { transform: translateY(-2px); }
+  100% { transform: translateY(0); }
+}
+
+/* 页面级横向推入（滚动区在 PCL2 中是 translateX 10→0） */
+.page-anim-scroll {
+  animation: pageScrollIn var(--ani-page-back) var(--ease-out) both;
+}
+
+@keyframes pageScrollIn {
+  from { transform: translateX(10px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* ---- 列表逐项入场（对应 AaStack：100ms/项，间隔 25ms） ---- */
+.stack-in > * {
+  animation: stackItemIn 100ms var(--ease-out-weak) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+@keyframes stackItemIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 列表逐项入场带位移（页面内元素统一用） */
+.stack-slide > * {
+  animation:
+    stackItemIn 100ms var(--ease-out-weak) both,
+    stackItemMove 250ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 25ms), calc(var(--i, 0) * 25ms);
+}
+
+@keyframes stackItemMove {
+  from { transform: translateY(-16px); }
+  to { transform: translateY(0); }
+}
+
+/* ---- 按钮：悬停/按下/回弹（对应 MyButton.xaml.cs） ----
+   按下缩放 0.955 / 80ms / EaseOutFluent(ExtraStrong)
+   回弹到 1.0 / 300ms（释放时 800ms / Strong）
+------------------------------------------ */
+.btn {
+  transition:
+    background-color 100ms var(--ease-out),
+    border-color 100ms var(--ease-out),
+    color 100ms var(--ease-out),
+    box-shadow var(--dur) var(--ease),
+    transform 80ms var(--ease-out-extra);
+}
+
+.btn:hover {
+  transform: scale(1.015);
+}
+
+.btn:active {
+  transform: scale(0.955);
+  transition-duration: 80ms;
+}
+
+/* 释放回弹：稍长的恢复曲线，模拟 PCL2 的 300/800ms */
+.btn:not(:active):hover {
+  transform: scale(1.015);
+  transition: transform 300ms var(--ease-out);
+}
+
+/* ---- 单选框 / 复选框：选中回弹（对应 MyRadioBox / MyCheckBox） ----
+   边框 150ms → 勾选标记 300ms，延迟 90/105ms，EaseOutBack
+------------------------------------------ */
+.radio-dot,
+.check-tick {
+  transition: transform 300ms var(--ease-back), opacity 75ms var(--ease-out);
+}
+
+.radio-box.on .radio-dot,
+.check-box.on .check-tick {
+  animation: tickPop 300ms var(--ease-back) both;
+  animation-delay: 90ms;
+}
+
+@keyframes tickPop {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* 边框收缩后回弹 */
+.radio-box.on .radio-ring,
+.check-box.on .check-ring {
+  animation: ringSettle 300ms var(--ease-back) both;
+  animation-delay: 90ms;
+}
+
+@keyframes ringSettle {
+  0% { transform: scale(1.6); }
+  100% { transform: scale(1); }
+}
+
+/* ---- 卡片：悬停抬起（对应 MyCard 的高度/阴影动画） ---- */
+.card,
+.card-v2 {
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.card:hover,
+.card-v2:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* ---- 主题切换：全站颜色平滑过渡（对应 AaColor 90ms~200ms） ---- */
+.win,
+.titlebar,
+.tab,
+.btn,
+.card,
+.card-v2,
+.input {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+}
+
+/* ---- 数字滚动占位（进度、计数） ---- */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ---- 骨架屏（加载占位） ---- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: var(--r-box);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--semi-white), transparent);
+  animation: skeletonSweep 1.4s var(--ease-inout) infinite;
+}
+
+@keyframes skeletonSweep {
+  100% { transform: translateX(100%); }
+}
+
+/* ---- 减少动效偏好：尊重系统设置 ---- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ============================================================
+   PCL2 原版勾选控件：MyCheckBox（方框）/ MyRadioBox（圆形）
+   动效参数来自 PCL2 MyCheckBox.xaml.cs、MyRadioBox.xaml.cs
+   ============================================================ */
+
+.check-box,
+.radio-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--f-body);
+  line-height: 1.5;
+}
+
+.check-box.dis,
+.radio-box.dis {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.check-box input,
+.radio-box input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* ---- MyCheckBox：18px 方框，勾选标记 ---- */
+.check-ring {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--brush-2);
+  border-radius: var(--r-box);
+  background: var(--pure-white);
+  color: var(--pure-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out);
+}
+
+.check-box:hover .check-ring {
+  border-color: var(--brush-3);
+}
+
+.check-box.on .check-ring {
+  border-color: var(--brush-3);
+  background: var(--brush-3);
+}
+
+.check-tick {
+  width: 13px;
+  height: 13px;
+  opacity: 0;
+  transform: scale(0);
+  transform-origin: 50% 50%;
+}
+
+/* 勾选标记：300ms 回弹、延迟 105ms（对齐原版 EaseOutBack(Weak)） */
+.check-box.on .check-tick {
+  animation: tickPop 300ms var(--ease-back) both;
+  animation-delay: 105ms;
+}
+
+/* 边框收缩后回弹（对齐原版 AaScale 150ms → 300ms） */
+.check-box.on .check-ring {
+  animation: ringSettle 300ms var(--ease-back) both;
+  animation-delay: 105ms;
+}
+
+.check-label {
+  color: var(--brush-1);
+}
+
+/* ---- MyRadioBox：18px 圆环 + 圆点 ---- */
+.radio-ring {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--brush-2);
+  border-radius: 50%;
+  background: var(--pure-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 150ms var(--ease-out);
+}
+
+.radio-box:hover .radio-ring {
+  border-color: var(--brush-3);
+}
+
+.radio-box.on .radio-ring {
+  border-color: var(--brush-3);
+}
+
+.radio-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--brush-3);
+  opacity: 0;
+  transform: scale(0);
+}
+
+/* 圆点：390ms 回弹出现、延迟 90ms（对齐原版 EaseOutBack(Weak)） */
+.radio-box.on .radio-dot {
+  animation: tickPop 390ms var(--ease-back) both;
+  animation-delay: 90ms;
+}
+
+.radio-box.on .radio-ring {
+  animation: ringSettle 300ms var(--ease-back) both;
+  animation-delay: 90ms;
+}
+
+.radio-label {
+  color: var(--brush-1);
+}
+
+/* ---- 滚动淡入（useReveal） ---- */
+.reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 260ms var(--ease-out),
+    transform 260ms var(--ease-out);
+}
+
+.reveal.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---- 项目卡片：入场 + 悬停（对齐 PCL2 MyCard / MyListItem） ---- */
+.proj-card {
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    border-color 200ms var(--ease-out);
+}
+
+.proj-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* 列表容器使用 stagger 时：子项依次淡入 */
+.stack-in > .proj-card,
+.stack-in > .card,
+.stack-in > .list-row {
+  animation: stackItemIn 100ms var(--ease-out-weak) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+/* ---- 页面切换方向变体（对应 PCL2 MyPageRight 的左右分栏） ----
+   前进：从右侧推入（translateX）
+   后退：从左侧推入
+------------------------------------------ */
+.page-anim.dir-fwd {
+  animation:
+    pageFadeIn var(--ani-page-in) var(--ease-out-weak) both,
+    pagePushFwd var(--ani-page-move) var(--ease-out) both;
+}
+
+.page-anim.dir-back {
+  animation:
+    pageFadeIn var(--ani-page-in) var(--ease-out-weak) both,
+    pagePushBack var(--ani-page-move) var(--ease-out) both;
+}
+
+@keyframes pagePushFwd {
+  from { transform: translateX(24px); }
+  to { transform: translateX(0); }
+}
+
+@keyframes pagePushBack {
+  from { transform: translateX(-24px); }
+  to { transform: translateX(0); }
+}
+
+/* ---- 主题选择网格：对齐 PCL PageSetupUI 的 MyRadioBox 5 列 × 3 行 ---- */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px 10px;
+  margin-top: 6px;
+}
+
+.theme-radio {
+  padding: 3px 2px;
+  border-radius: var(--r-small);
+  transition: background-color 150ms var(--ease-out);
+}
+
+.theme-radio:hover {
+  background: var(--semi-white);
+}
+
+.theme-radio-label {
+  color: var(--brush-2);
+  font-size: var(--f-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.theme-radio.on .theme-radio-label {
+  color: var(--brush-1);
+  font-weight: 600;
+}
+
+/* ============================================================
+   MySlider：对齐 PCL2 MySlider.xaml 的视觉规格
+   16px 高 · 4px 轨道 · 10px 圆形滑块 · 拖动时数值气泡
+   ============================================================ */
+.slider-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.slider {
+  position: relative;
+  flex: 1;
+  min-width: 80px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.slider-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--brush-2);
+  opacity: 0.3;
+}
+
+.slider-fill {
+  position: absolute;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--brush-3);
+}
+
+.slider-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--pure-white);
+  border: 1.2px solid var(--brush-3);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  transition: transform 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
+}
+
+.slider:hover .slider-dot,
+.slider.dragging .slider-dot {
+  transform: scale(1.25);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24);
+}
+
+/* 数值气泡：对应原版 Popup Animation=Fade */
+.slider-tip {
+  position: absolute;
+  bottom: 20px;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border: 1.5px solid var(--brush-1);
+  border-radius: var(--r-box);
+  background: var(--pure-white);
+  color: var(--brush-1);
+  font-size: var(--f-body);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: sliderTipIn 150ms var(--ease-out) both;
+  z-index: 40;
+}
+
+@keyframes sliderTipIn {
+  from { opacity: 0; transform: translate(-50%, 4px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.slider-hint {
+  flex: none;
+}
+
+/* ============================================================
+   动画速度倍率：对齐 PCL2 的 ModAnimation.AniSpeed
+   --anim-speed 由 App.tsx 写入；0 时全部动画关闭
+   ============================================================ */
+.win {
+  --anim-speed: 1;
+  --anim-off: 0ms;
+}
+
+/* 页面与列表入场动画统一按倍率缩放 */
+.page-anim,
+.stack-in > *,
+.stack-slide > *,
+.stack-in > .proj-card,
+.stack-in > .card,
+.stack-in > .list-row {
+  animation-duration: calc(100ms / var(--anim-speed, 1));
+}
+
+.page-anim {
+  animation-duration:
+    calc(var(--ani-page-in) / var(--anim-speed, 1)),
+    calc(var(--ani-page-move) / var(--anim-speed, 1)),
+    calc(var(--ani-page-back) / var(--anim-speed, 1));
+}
+
+.page-anim.dir-fwd,
+.page-anim.dir-back {
+  animation-duration:
+    calc(var(--ani-page-in) / var(--anim-speed, 1)),
+    calc(var(--ani-page-move) / var(--anim-speed, 1));
+}
+
+/* 交错间隔同样缩放 */
+.stack-in > *,
+.stack-slide > *,
+.stack-in > .proj-card,
+.stack-in > .card,
+.stack-in > .list-row {
+  animation-delay: calc(var(--i, 0) * 25ms / var(--anim-speed, 1));
+}
+
+/* 关闭动画：全部归零 */
+.win.anim-off *,
+.win.anim-off *::before,
+.win.anim-off *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 1ms !important;
+}
+
+/* 列表入场：命中项与 Mod 行 */
+.stack-in > .hit,
+.stack-in > .applist-row {
+  animation: stackItemIn 100ms var(--ease-out-weak) both;
+  animation-delay: calc(var(--i, 0) * 25ms / var(--anim-speed, 1));
+}
+
+/* ============================================================
+   开服向导：对齐 net 版 PageServerMain 的六步流程
+   ============================================================ */
+
+/* ---- 步骤条 ---- */
+.wizard-steps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+.wizard-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: var(--r-pill);
+  color: var(--gray-3);
+  font-size: var(--f-caption);
+  cursor: default;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+
+.wizard-step.done {
+  cursor: pointer;
+  color: var(--brush-2);
+}
+
+.wizard-step.done:hover {
+  background: var(--semi-white);
+}
+
+.wizard-step.on {
+  background: var(--brush-3);
+  color: var(--pure-white);
+}
+
+.wizard-step-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--semi-white);
+  color: var(--brush-2);
+  font-size: 10px;
+  font-weight: 700;
+  flex: none;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+
+.wizard-step.on .wizard-step-no {
+  background: var(--pure-white);
+  color: var(--brush-3);
+}
+
+.wizard-step.done .wizard-step-no {
+  background: var(--brush-2);
+  color: var(--pure-white);
+}
+
+/* ---- 类别卡片 ---- */
+.kind-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.kind-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    border-color 200ms var(--ease-out),
+    background-color 200ms var(--ease-out);
+}
+
+.kind-card:hover:not(.dis) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.kind-card.on {
+  border-color: var(--brush-3);
+  background: var(--semi-white);
+}
+
+.kind-card.dis {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.kind-name {
+  font-size: var(--f-emphasis);
+  font-weight: 600;
+  color: var(--brush-1);
+}
+
+.kind-desc {
+  font-size: var(--f-caption);
+  color: var(--gray-3);
+  line-height: 1.5;
+}
+
+.kind-count {
+  font-size: var(--f-caption);
+  color: var(--brush-3);
+}
+
+/* ---- 核心卡片 ---- */
+.core-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.core-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  animation: stackItemIn 100ms var(--ease-out-weak) both;
+  animation-delay: calc(var(--i, 0) * 25ms / var(--anim-speed, 1));
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    border-color 200ms var(--ease-out);
+}
+
+.core-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.core-card.on {
+  border-color: var(--brush-3);
+  background: var(--semi-white);
+}
+
+.core-card-hd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.core-card-name {
+  font-size: var(--f-emphasis);
+  font-weight: 600;
+  color: var(--brush-1);
+}
+
+.core-badge {
+  padding: 1px 6px;
+  border-radius: var(--r-pill);
+  background: var(--brush-3);
+  color: var(--pure-white);
+  font-size: 10px;
+}
+
+.core-card-desc {
+  font-size: var(--f-caption);
+  color: var(--gray-3);
+  line-height: 1.5;
+}
+
+.core-card-meta {
+  font-size: var(--f-caption);
+  color: var(--brush-3);
+}
+
+/* ---- 版本小药丸 ---- */
+.ver-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.ver-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--brush-2);
+  font-size: var(--f-caption);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    transform 150ms var(--ease-out);
+}
+
+.ver-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--brush-3);
+}
+
+.ver-chip.on {
+  background: var(--brush-3);
+  border-color: var(--brush-3);
+  color: var(--pure-white);
+}
+
+/* ---- 规格卡片 ---- */
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.spec-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--dur) var(--ease),
+    border-color 200ms var(--ease-out),
+    background-color 200ms var(--ease-out);
+}
+
+.spec-card:hover {
+  transform: translateY(-2px);
+}
+
+.spec-card.on {
+  border-color: var(--brush-3);
+  background: var(--semi-white);
+}
+
+.spec-mem {
+  font-size: var(--f-emphasis);
+  font-weight: 600;
+  color: var(--brush-1);
+}
+
+.spec-desc {
+  font-size: var(--f-caption);
+  color: var(--gray-3);
+}
+
+/* ---- 确认清单 ---- */
+.confirm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.confirm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: var(--r-small);
+  background: var(--surface-2);
+}
+
+.confirm-k {
+  flex: 0 0 90px;
+  font-size: var(--f-caption);
+  color: var(--gray-3);
+}
+
+.confirm-v {
+  flex: 1;
+  font-size: var(--f-body);
+  color: var(--brush-1);
+}
+
+/* ---- 底部导航 ---- */
+.wizard-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* ============================================================
+   PCL 插件生态：对齐 net 版 PageOtherPlugin
+   ============================================================ */
+.pcl-plug-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.pcl-plug {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  cursor: pointer;
+  animation: stackItemIn 100ms var(--ease-out-weak) both;
+  animation-delay: calc(var(--i, 0) * 25ms / var(--anim-speed, 1));
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    border-color 200ms var(--ease-out);
+}
+
+.pcl-plug:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.pcl-plug.bad {
+  border-color: var(--red-light);
+}
+
+.pcl-plug-hd {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.pcl-plug-name {
+  font-size: var(--f-emphasis);
+  font-weight: 600;
+  color: var(--brush-1);
+}
+
+.pcl-plug-ver {
+  font-size: var(--f-caption);
+  color: var(--gray-3);
+}
+
+.pcl-plug-desc {
+  font-size: var(--f-caption);
+  color: var(--gray-3);
+  line-height: 1.5;
+  min-height: 2.6em;
+}
+
+.pcl-plug-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--f-caption);
+  color: var(--brush-3);
+}
+
+/* 界面文件查看 / 编辑 */
+.code-view {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+  background: var(--surface-2);
+  color: var(--brush-2);
+  font-family: var(--font-mono);
+  font-size: var(--f-caption);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 340px;
+  overflow: auto;
+}
+
+.code-area {
+  font-family: var(--font-mono);
+  font-size: var(--f-caption);
+  line-height: 1.6;
+  resize: vertical;
+  min-height: 200px;
+}

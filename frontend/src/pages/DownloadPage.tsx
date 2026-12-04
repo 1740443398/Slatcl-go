@@ -2,24 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Events } from "@wailsio/runtime";
 import { DownloadService } from "../../bindings/slatcl-go";
 import LoaderInstallTab from "./LoaderInstallTab";
-import {
-  Btn,
-  BusyBlock,
-  Card,
-  Empty,
-  Ico,
-  LazyImg,
-  Modal,
-  Progress,
-  Switch,
-  fmtBytes,
-  fmtNum,
-  fmtTime,
-  onEnter,
-  toast,
-  useAsync,
-  useDebounced,
-} from "../ui";
+import { Btn, BusyBlock, Card, CheckBox, Empty, Ico, LazyImg, Modal, Progress, fmtBytes, fmtNum, fmtTime, onEnter, toast, useAsync, useDebounced } from "../ui";
 
 type Cat = "game" | "loader" | "mod" | "modpack" | "resourcepack" | "shader" | "datapack";
 
@@ -534,7 +517,7 @@ function GameTab() {
           </div>
         </div>
         <div className="grow" />
-        <Switch checked={mirror} onChange={setMirror} label="国内镜像" />
+        <CheckBox checked={mirror} onChange={setMirror} label="国内镜像" />
         <Btn icon={<Ico name="refresh" />} onClick={reload} title="刷新清单" />
       </div>
 
@@ -904,9 +887,9 @@ function ProjectTab({ ptype }: { ptype: Cat }) {
       ) : hits.length === 0 ? (
         <Empty title="没有结果" desc="换个关键词，或清空筛选条件" />
       ) : (
-        <div className="hit-list">
-          {hits.map((h) => (
-            <button key={h.project_id} className="hit" onClick={() => setDetail(h)}>
+        <div className="hit-list stack-in">
+          {hits.map((h, hi) => (
+            <button key={h.project_id} className="hit" style={{ ["--i" as string]: hi }} onClick={() => setDetail(h)}>
               <LazyImg
                 className="hit-ico"
                 src={h.icon_url}

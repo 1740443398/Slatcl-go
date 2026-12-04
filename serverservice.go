@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -46,6 +47,91 @@ func (s *ServerService) List() []server.Info {
 // PaperVersions 列出 Paper 可用版本。
 func (s *ServerService) PaperVersions() ([]string, error) {
 	return server.PaperVersions(context.Background())
+}
+
+// Cores 列出 FastMirror 上的全部服务端核心，按类别与推荐排序。
+//
+// 对应 net 版「下载核心」第 1 步：先按类别（插件服/模组服/原版/基岩版/代理端）
+// 列出可选核心，未支持的类别灰显。
+func (s *ServerService) Cores() ([]server.CoreOption, error) {
+	return server.FetchCores(context.Background())
+}
+
+// CoreBuilds 列出某核心在某游戏版本下的可下载构建。
+//
+// 对应 net 版「下载核心」第 3 步：选一个游戏版本。
+func (s *ServerService) CoreBuilds(core, mcVersion string) ([]server.CoreFile, error) {
+	return server.FetchBuilds(context.Background(), core, mcVersion)
+}
+
+// CreateFromCore 按核心与构建创建一个服务端实例。
+//
+// 对应 net 版「确认信息并创建」：下载核心 jar、写好 eula 与基础配置。
+// 下载过程通过 srv:progress 事件汇报进度。
+func (s *ServerService) CreateFromCore(name, core, mcVersion, build string) (*server.Info, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil, fmt.Errorf("服务端名称不能为空")
+	}
+	dir := filepath.Join(s.Root(), name)
+	if _, err := os.Stat(dir); err == nil {
+		return nil, fmt.Errorf("同名服务端已存在")
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+
+	builds, err := server.FetchBuilds(context.Background(), core, mcVersion)
+	if err != nil {
+		return nil, err
+	}
+	var picked *server.CoreFile
+	for i := range builds {
+		if builds[i].Build == build {
+			picked = &builds[i]
+			break
+		}
+	}
+	if picked == nil {
+		// 没指定构建时取最新的一个
+		if len(builds) > 0 {
+			picked = &builds[0]
+		} else {
+			return nil, fmt.Errorf("该核心没有可用的构建")
+		}
+	}
+
+	prog := func(done, total int64) {
+		s.app.Event.Emit("srv:progress", map[string]any{"done": done, "total": total})
+	}
+	jar, err := server.DownloadCore(context.Background(), *picked, dir, picked.Sha1, prog)
+	if err != nil {
+		return nil, err
+	}
+
+	// 写好 eula 与 server.properties，让用户少改一步
+	_ = os.WriteFile(filepath.Join(dir, "eula.txt"), []byte("eula=true\n"), 0o644)
+	port := findFreePort(25565)
+	if err := server.WriteDefaultProps(dir, port, "SLATCL 服务端", true); err != nil {
+		return nil, err
+	}
+	if err := server.WriteStartScript(dir, jar, picked.CoreName, mcVersion); err != nil {
+		return nil, err
+	}
+
+	info := server.Info{
+		Name:       name,
+		Path:       dir,
+		Type:       picked.CoreName,
+		Version:    mcVersion,
+		Jar:        jar,
+		Port:       port,
+		OnlineMode: true,
+		MaxPlayers: 20,
+		HasEULA:    true,
+		Modified:   time.Now(),
+	}
+	return &info, nil
 }
 
 // Create 新建一个服务端。
