@@ -1,0 +1,65 @@
+/* ============================================================================
+   SLATCL-Go 设计令牌 —— 逐项对齐 PCL2 的 Application.xaml
+   命名刻意保留 PCL 的 ColorBrushN / ColorObjectN / GrayN，方便两边对照。
+   ============================================================================ */
+
+:root {
+  /* ---- 主色阶（ColorBrush1~8，浅色主题） ---- */
+  --brush-1: #343d2a; /* 深橄榄：主文字、控件描边 */
+  --brush-2: #4a6b38; /* 深绿：主按钮描边、卡片 hover 标题 */
+  --brush-3: #5d8446; /* 主橄榄绿：强调、激活态 */
+  --brush-4: #6b8f52; /* 亮绿：标题栏底色 */
+  --brush-5: #9fb98a;
+  --brush-6: #d3e2c6;
+  --brush-7: #e3ecd9; /* 控件 hover 底 */
+  --brush-8: #f0f5e9; /* 页面底色 */
+
+  /* ---- 灰阶 ---- */
+  --gray-1: #404040;
+  --gray-2: #737373;
+  --gray-3: #8c8c8c;
+  --gray-4: #a6a6a6;
+  --gray-5: #cccccc;
+  --gray-6: #ebebeb;
+  --gray-7: #f0f0f0;
+  --gray-8: #f5f5f5;
+
+  /* ---- 半透明白（PCL 的材质底） ---- */
+  --semi-transparent: rgba(234, 242, 254, 0.004); /* #01eaf2fe */
+  --half-white: rgba(255, 255, 255, 0.333); /* #55ffffff */
+  --semi-white: rgba(255, 255, 255, 0.733); /* #bbffffff */
+  --pure-white: #ffffff;
+
+  /* ---- 语义色 ---- */
+  --red-light: #ff4c4c;
+  --red-dark: #ce2111;
+  --red-back: rgba(221, 221, 221, 0.5); /* #80fbdddd */
+
+  /* ---- 圆角（Radius.Small / Card / CardLarge / Pill） ---- */
+  --r-small: 4px;
+  --r-card: 8px;
+  --r-card-lg: 12px;
+  --r-pill: 999px;
+  --r-box: 3px; /* MyTextBox 默认 CornerRadius(3) */
+
+  /* ---- 字号阶梯（Font.*） ---- */
+  --f-caption: 11px;
+  --f-body: 12px;
+  --f-emphasis: 14px;
+  --f-subtitle: 16px;
+  --f-title: 20px;
+
+  /* ---- 尺寸常量（PCL 写死在 XAML/代码里的那批） ---- */
+  --h-titlebar: 48px; /* PanTitle Height */
+  --h-tab: 27px; /* MyRadioButton MinHeight/MaxHeight */
+  --h-btn: 35px; /* MyButton Height */
+  --h-btn-lg: 54px; /* BtnLaunch Height */
+  --sz-winbtn: 28px; /* BtnTitleMin / Close */
+  --w-left: 232px; /* PageLaunchLeft Width：收窄以贴合 PCL 侧栏比例 */
+  --shadow-card: 0 1px 3px rgba(52, 61, 74, 0.07); /* MyDropShadow 3px / 7% */
+  --shadow-card-hover: 0 2px 6px rgba(72, 144, 245, 0.4);
+
+  /* ---- 字体（Resources/#PCL English, Microsoft YaHei UI） ---- */
+  --font: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", "Microsoft YaHei UI", monospace;
+}
